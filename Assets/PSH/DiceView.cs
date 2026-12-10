@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 // 주사위 1개의 눈금 표시와 드래그 앤 드롭을 담당하는 UI 컴포넌트
 [RequireComponent(typeof(CanvasGroup))]
@@ -114,6 +115,9 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
         // 주사위 자신이 마우스 레이캐스트를 막지 않도록 꺼둠 (밑의 슬롯 감지를 위해 필수)
         _canvasGroup.blocksRaycasts = false;
+
+        // 잡는 즉시 커서 위치로 자연스럽게 이동
+        MoveToPointer(eventData);
     }
 
     // 드래그 중 마우스 위치를 따라 이동
@@ -124,23 +128,34 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
             return;
         }
 
+        MoveToPointer(eventData);
+    }
+
+    // 앵커 설정(LayoutGroup 등)과 무관하게 마우스 월드 좌표로 이동
+    private void MoveToPointer(PointerEventData eventData)
+    {
+        if (_rootCanvas == null)
+        {
+            return;
+        }
+
         RectTransform canvasRect = _rootCanvas.transform as RectTransform;
         if (canvasRect == null)
         {
             return;
         }
 
-        Vector2 localPoint;
-        bool converted = RectTransformUtility.ScreenPointToLocalPointInRectangle(
+        Vector3 worldPoint;
+        bool converted = RectTransformUtility.ScreenPointToWorldPointInRectangle(
             canvasRect,
             eventData.position,
             eventData.pressEventCamera,
-            out localPoint
+            out worldPoint
         );
 
         if (converted)
         {
-            _rectTransform.anchoredPosition = localPoint;
+            _rectTransform.position = worldPoint;
         }
     }
 
@@ -200,8 +215,16 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         {
             transform.SetParent(_originParent, false);
             transform.SetSiblingIndex(_originSiblingIndex);
-        }
 
-        _rectTransform.anchoredPosition = _originAnchoredPosition;
+            RectTransform originRect = _originParent as RectTransform;
+            if (originRect != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(originRect);
+            }
+        }
+        else
+        {
+            _rectTransform.anchoredPosition = _originAnchoredPosition;
+        }
     }
 }
