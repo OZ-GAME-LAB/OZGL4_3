@@ -1,16 +1,11 @@
-using UnityEngine;
-
-public class EnemyIntent : MonoBehaviour
+public struct EnemyIntent
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    public int targetId;
+    public float damage;
 
-    // Update is called once per frame
-    void Update()
+    public EnemyIntent(int targetId, float damage)
     {
-        
+        this.targetId = targetId;
+        this.damage = damage;
     }
 }
