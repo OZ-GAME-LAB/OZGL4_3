@@ -11,14 +11,14 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
 {
     [SerializeField] private EnemyBaseData data;
     [SerializeField] private EnemyPatternData patternData;
-    [SerializeField] private TextMeshPro intentText;
+    [SerializeField] protected TextMeshPro intentText;
 
-    private EnemyStats stats;
+    protected EnemyStats stats;
 
-    internal float NowHp => stats?.NowHp ?? 0f;
-    internal float MaxHp => stats?.MaxHp ?? 0f;
+    // 패턴 큐
+    protected readonly Queue<Step> actionQueue = new Queue<Step>();
 
-    private void Awake()
+    protected virtual void Awake()
     {
         if (intentText != null)
             intentText.text = "";
@@ -32,29 +32,14 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
         stats = new EnemyStats(data);
     }
 
-    public EnemyIntent GetIntent(int turnNumber, int targetId)
+    public virtual EnemyIntent GetIntent(int turnNumber, int targetId)
     {
-        if (stats.IsDead || turnNumber < 1)
-            return new EnemyIntent(targetId, 0f);
+        if (stats == null || stats.IsDead || turnNumber < 1 || actionQueue.Count == 0)
+            return default;
 
-        List<EnemyActionData> actions = patternData == null ? null : patternData.actions;
+        Step action = actionQueue.Peek();
 
-        if (actions == null || actions.Count == 0)
-        {
-            Debug.LogWarning("적의 행동 패턴이 존재하지 않음");
-            return new EnemyIntent(targetId, 0f);
-        }
-
-        int index = (turnNumber - 1) % actions.Count;
-        EnemyActionData action = actions[index];
-
-        if (action == null || action.type != EnemyActionType.Attack)
-        {
-            Debug.LogWarning("현재는 Attack 행동으로만 설정해야 합니다.");
-            return new EnemyIntent(targetId, 0f);
-        }
-
-        return new EnemyIntent(targetId, Mathf.Max(0f, action.amount));
+        return new EnemyIntent(action.actionType, targetId, action.value, action.count);
     }
 
     public void ShowIntent(EnemyIntent intent)
@@ -62,7 +47,36 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
         if (intentText == null)
             return;
 
-        intentText.text = !stats.IsDead && intent.damage > 0f ? $"대상{intent.targetId} · 공격{intent.damage}" : "";
+        if (stats == null || stats.IsDead)
+        {
+            intentText.text = "";
+            return;
+        }
+        
+        switch(intent.type)
+        {
+            case EnemyActionType.Attack:
+                intentText.text = $"Target {intent.targetId}: {intent.value}x{intent.count} damage";
+                break;
+            case EnemyActionType.Defend:
+                intentText.text = $"Gain {intent.value} Block";
+                break;
+            case EnemyActionType.Buff:
+                intentText.text = $"Gain {intent.value} Attack";
+                break;
+                // 추 후 디버프 추가 예정
+            default:
+                intentText.text = "";
+                break;
+        }
+    }
+
+    protected void AdvancePattern()
+    {
+        if (actionQueue.Count == 0)
+            return;
+
+        actionQueue.Enqueue(actionQueue.Dequeue());
     }
 
     public void TakeDamage(float damage)

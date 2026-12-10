@@ -1,11 +1,15 @@
 public struct EnemyIntent
 {
+    public EnemyActionType type;
     public int targetId;
-    public float damage;
+    public float value;
+    public int count;
 
-    public EnemyIntent(int targetId, float damage)
+    public EnemyIntent(EnemyActionType type, int targetId, float value, int count = 1)
     {
+        this.type = type;
         this.targetId = targetId;
-        this.damage = damage;
+        this.value = value;
+        this.count = count;
     }
 }
