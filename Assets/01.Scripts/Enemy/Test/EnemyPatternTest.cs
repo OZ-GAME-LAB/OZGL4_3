@@ -11,45 +11,40 @@ namespace EnemyTesting
         [SerializeField] private int targetId = 0;
 
         private EnemyIntent currentIntent;
-
-        private TestEnemyController pattern => enemy;
         private string lastAction;
         private TestEnemyController enemy;
-        private TextMeshPro playerHpText;
-        private int playerMaxHp;
-
+        private TestPlayerController player;
         private void Start()
         {
-            playerHpText = CreateHpText(transform, "Player HP", intentText);
             if (intentText != null)
                 enemy = intentText.GetComponentInParent<TestEnemyController>();
 
             if (enemy == null)
             {
-                Debug.LogWarning("Connect a TestEnemyController through Intent Text.", this);
+                Debug.LogWarning("Intent Text에 테스트 적의 예고 텍스트를 연결하세요.", this);
                 enabled = false;
                 return;
             }
 
+            player = GetComponent<TestPlayerController>();
+            if (player == null)
+                player = gameObject.AddComponent<TestPlayerController>();
             ResetPattern();
         }
 
         public void EndPlayerTurn()
         {
-            if (pattern == null || pattern.TargetHp <= 0 ||
-                (enemy != null && enemy.NowHp <= 0f))
+            if (player == null || player.IsDead || enemy == null || enemy.NowHp <= 0f)
                 return;
 
-            int previousTurn = pattern.TurnNumber;
-            enemy.ExecuteNextAction(currentIntent);
-            lastAction = $"Enemy turn {previousTurn}: {currentIntent.type}, value {currentIntent.value}, count {currentIntent.count}";
-            UpdatePlayerHp();
-
-            if (pattern.TargetHp == 0)
+            int previousTurn = enemy.TurnNumber;
+            if (!enemy.ExecuteNextAction(currentIntent, player))
+                return;
+            lastAction = $"적 {previousTurn}턴: {currentIntent.type}, 수치 {currentIntent.value}, 횟수 {currentIntent.count}";
+            if (player.IsDead)
             {
-                enemy.ShowPlayerDefeated();
-
-                Destroy(gameObject);
+                if (intentText != null)
+                    intentText.text = "";
                 return;
             }
 
@@ -58,45 +53,11 @@ namespace EnemyTesting
 
         public void ResetPattern()
         {
-            playerMaxHp = Mathf.Max(1, targetMaxHp);
-            enemy.ResetPattern(playerMaxHp);
-            lastAction = "No action yet";
-            UpdatePlayerHp();
+            player.Initialize(targetId, targetMaxHp, intentText != null ? intentText.font : null);
+            enemy.ResetPattern();
+            lastAction = "아직 실행한 행동 없음";
+
             UpdateIntent();
-        }
-
-        private void UpdatePlayerHp()
-        {
-            if (playerHpText != null)
-                playerHpText.SetText("HP {0} / {1}", pattern.TargetHp, playerMaxHp);
-        }
-
-        internal static TextMeshPro CreateHpText(Transform owner, string objectName, TextMeshPro intentText)
-        {
-            var label = new GameObject(objectName).AddComponent<TextMeshPro>();
-            label.transform.SetParent(owner, false);
-            SpriteRenderer sprite = owner.GetComponentInChildren<SpriteRenderer>();
-
-            if (sprite != null)
-            {
-                Bounds bounds = sprite.bounds;
-                label.transform.position = new Vector3(
-                    bounds.center.x, bounds.min.y - 0.25f, bounds.center.z);
-                label.sortingLayerID = sprite.sortingLayerID;
-                label.sortingOrder = sprite.sortingOrder + 1;
-            }
-            else
-            {
-                label.transform.localPosition = Vector3.down;
-            }
-
-            if (intentText != null)
-                label.font = intentText.font;
-
-            label.fontSize = 4f;
-            label.alignment = TextAlignmentOptions.Center;
-            label.rectTransform.sizeDelta = new Vector2(4f, 0.6f);
-            return label;
         }
 
         private void UpdateIntent()
@@ -107,21 +68,21 @@ namespace EnemyTesting
 
         private void OnGUI()
         {
-            if (enemy == null || pattern == null)
+            if (enemy == null || player == null)
                 return;
 
             GUILayout.BeginArea(new Rect(16, 16, 320, 230), GUI.skin.box);
-            GUILayout.Label($"Player Turn {pattern.TurnNumber}");
-            GUILayout.Label($"Enemy intent: {currentIntent.type}, value : value {currentIntent.value}, count {currentIntent.count}");
-            GUILayout.Label($"Last action: {lastAction}");
-            GUILayout.Label($"Player HP: {pattern.TargetHp} / {playerMaxHp}");
-            GUILayout.Label($"Enemy Block: {pattern.EnemyBlock}");
-            GUILayout.Label($"Enemy Attack Bonus: +{pattern.EnemyAttackBonus}");
+            GUILayout.Label($"플레이어 {enemy.TurnNumber}턴");
+            GUILayout.Label($"적 행동 예고: {currentIntent.type}, 수치 {currentIntent.value}, 횟수 {currentIntent.count}");
+            GUILayout.Label($"직전 행동: {lastAction}");
+            GUILayout.Label($"플레이어 체력: {player.NowHp} / {player.MaxHp}");
+            GUILayout.Label($"적 방어도: {enemy.EnemyBlock}");
+            GUILayout.Label($"적 공격력 보정: +{enemy.EnemyAttackBonus}");
 
-            if (GUILayout.Button("End Player Turn"))
+            if (GUILayout.Button("플레이어 턴 종료"))
                 EndPlayerTurn();
 
-            if (GUILayout.Button("Reset"))
+            if (GUILayout.Button("초기화"))
                 ResetPattern();
 
             GUILayout.EndArea();

@@ -15,7 +15,13 @@ public class EnemyStats
     private readonly Dictionary<EnemyStatId, float> percentStats = new();
 
     private float nowHp;
+    private float nowBlock;
+
+    public event Action<float, float, float> OnHealthChanged;
+
     public float NowHp => nowHp;
+    public float NowBlock => nowBlock;
+    public float AttackBonus { get; private set; }
     public float MaxHp => GetStats(EnemyStatId.MaxHp);
 
     public bool IsDead => nowHp <= 0f;
@@ -64,10 +70,26 @@ public class EnemyStats
 
         damage *= GetStats(EnemyStatId.DamageTakenMultiplier);
 
+        if (nowBlock > 0)
+        {
+            if (nowBlock >= damage)
+            {
+                nowBlock -= damage;
+                damage = 0f;
+            }
+            else
+            {
+                damage -= nowBlock;
+                nowBlock = 0f;
+            }
+        }
+
         nowHp -= damage;
 
         if (nowHp <= 0)
             nowHp = 0f;
+
+        OnHealthChanged?.Invoke(NowHp, MaxHp, NowBlock);
 
         Debug.Log($"남은 체력 : {nowHp}/{MaxHp}");
     }
@@ -83,5 +105,32 @@ public class EnemyStats
             nowHp = MaxHp;
 
         Debug.Log($"현재 체력 : {nowHp}/{MaxHp}");
+    }
+
+    public void GetBlock(float value)
+    {
+        if (value <= 0)
+            return;
+
+        nowBlock += value;
+    }
+
+    public void AddAttackBonus(float value)
+    {
+        if (!IsDead && value > 0f)
+            AttackBonus += value;
+    }
+
+    public void ResetAttackBonus()
+    {
+        AttackBonus = 0f;
+    }
+
+    public void ResetBlock()
+    {
+        if (nowBlock <= 0)
+            return;
+
+        nowBlock = 0;
     }
 }
