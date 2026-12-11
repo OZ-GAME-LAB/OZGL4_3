@@ -60,4 +60,15 @@ public class EnemyCombat
     {
         actionQueue.Enqueue(actionQueue.Dequeue());
     }
+
+    public bool CompleteAction()
+    {
+        if (actionQueue.Count == 0)
+            return false;
+
+        AdvancePattern();
+        TurnNumber++;
+
+        return true;
+    }
 }

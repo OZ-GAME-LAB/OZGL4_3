@@ -6,9 +6,9 @@ public class CombatHealthView : MonoBehaviour
     private TextMeshPro label;
     private EnemyController enemy;
     private bool hasValue;
-    private float shownHp;
-    private float shownMaxHp;
-    private float shownBlock;
+    private int shownHp;
+    private int shownMaxHp;
+    private int shownBlock;
 
     public void Initialize(TMP_FontAsset font)
     {
@@ -55,7 +55,7 @@ public class CombatHealthView : MonoBehaviour
             ShowHealth(enemy.NowHp, enemy.MaxHp, enemy.EnemyBlock);
     }
 
-    public void ShowHealth(float hp, float maxHp, float block = 0f)
+    public void ShowHealth(int hp, int maxHp, int block = 0)
     {
         if (label == null || (hasValue && shownHp == hp &&
             shownMaxHp == maxHp && shownBlock == block))
@@ -65,7 +65,7 @@ public class CombatHealthView : MonoBehaviour
         shownHp = hp;
         shownMaxHp = maxHp;
         shownBlock = block;
-        string blockText = block > 0f ? $" ({block:0.##})" : "";
-        label.text = $"체력 {hp:0.##} / {maxHp:0.##}{blockText}";
+        string blockText = block > 0 ? $" ({block})" : "";
+        label.text = $"체력 {hp} / {maxHp}{blockText}";
     }
 }

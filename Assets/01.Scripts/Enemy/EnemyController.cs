@@ -17,9 +17,9 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
     protected EnemyCombat combat;
 
     public int TurnNumber => combat?.TurnNumber ?? 1;
-    public float NowHp => stats?.NowHp ?? 0f;
-    public float MaxHp => stats?.MaxHp ?? 0f;
-    public float EnemyBlock => stats?.NowBlock ?? 0f;
+    public int NowHp => stats?.NowHp ?? 0;
+    public int MaxHp => stats?.MaxHp ?? 0;
+    public int EnemyBlock => stats?.NowBlock ?? 0;
     public float EnemyAttackBonus => stats?.AttackBonus ?? 0f;
 
 
@@ -121,5 +121,43 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
     public bool ExecuteIntent(EnemyIntent intent, IDamageReceiver target)
     {
         return ExecuteNextAction(intent, target);
-    }    
+    }
+
+    /// <summary>
+    /// 적 초기값 BattleUnit에 넘겨주기
+    /// </summary>
+    /// <returns></returns>
+    public EnemyUnitState GetUnitData()
+    {
+        return stats != null ? stats.GetUnitData() : default;
+    }
+
+    /// <summary>
+    /// BattleUnit 변경사항 적용
+    /// </summary>
+    /// <param name="state"></param>
+    public void ApplyUnitState(EnemyUnitState state)
+    {
+        if (stats == null)
+            return;
+
+        bool wasDead = stats.IsDead;
+
+        stats.ApplyUnitState(state);
+
+        if (stats.IsDead)
+        {
+            if (intentText != null)
+            {
+                intentText.text = "";
+                
+                // 사망 판정 구역
+            }
+        }
+    }
+
+    public bool CompleteAction()
+    {
+        return combat != null && combat.CompleteAction();
+    }
 }
