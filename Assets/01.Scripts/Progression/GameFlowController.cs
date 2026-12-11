@@ -57,7 +57,7 @@ namespace OZGL.Progression
         {
             titlePanel.SetActive(false);
             var hasParty = battleSetup != null;
-            partyMemberLabel.text = hasParty ? battleSetup.Player.DisplayName : "No party selected";
+            partyMemberLabel.text = hasParty ? battleSetup.Player.DisplayName : "선택된 파티원이 없습니다";
             departButton.interactable = hasParty;
             partySetupPanel.SetActive(true);
             EventSystem.current.SetSelectedGameObject((hasParty ? departButton : backButton).gameObject);
