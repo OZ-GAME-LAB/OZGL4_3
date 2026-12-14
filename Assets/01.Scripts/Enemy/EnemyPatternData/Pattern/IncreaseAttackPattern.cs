@@ -2,9 +2,13 @@ using System;
 
 public class IncreaseAttackPattern : EnemyActionPattern
 {
-    public override bool Execute(EnemyIntent intent, EnemyStats source, IDamageReceiver target)
+    public override bool Execute(EnemyIntent intent, BattleUnit source, BattleUnit target)
     {
-        source.AddAttackBonus(intent.value);
+        if (source == null || source.IsDead)
+            return false;
+
+        // 공격 강화
+        //source.AddAttackBonus(intent.value);
         return true;
     }
 }

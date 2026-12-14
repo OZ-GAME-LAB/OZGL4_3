@@ -131,7 +131,7 @@ GameObject:
   - component: {fileID: 2114850}
   - component: {fileID: 2114849}
   m_Layer: 0
-  m_Name: Text (TMP)
+  m_Name: IntentViewText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -587,6 +587,7 @@ GameObject:
   m_Component:
   - component: {fileID: 772502914}
   - component: {fileID: 772502915}
+  - component: {fileID: 772502916}
   m_Layer: 0
   m_Name: Test_Enemy
   m_TagString: Untagged
@@ -625,7 +626,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyTesting.TestEnemyController
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
-  intentText: {fileID: 2114849}
+  intentView: {fileID: 772502916}
+  healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
+--- !u!114 &772502916
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 772502912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff0fb6535752d0344915af116a860e78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyIntentView
+  label: {fileID: 2114849}
 --- !u!1 &2061919457
 GameObject:
   m_ObjectHideFlags: 0

@@ -21,6 +21,8 @@ namespace EnemyTesting
         private EnemyUnitState initialEnemyState;
         private EnemyUnitState enemyState;
 
+        private bool hasIntent;
+
         private void Start()
         {
             if (intentText != null)
@@ -42,74 +44,66 @@ namespace EnemyTesting
             ResetPattern();
         }
 
+        public void DamageEnemy(int damage)
+        {
+            if (enemyUnit == null || enemyUnit.IsDead || damage <= 0)
+                return;
+
+            int appliedDamage = Mathf.Max(0, Mathf.RoundToInt(damage * enemyState.damageTakenMultiplier));
+
+            enemyUnit.TakeDamage(appliedDamage);
+            SyncEnemyState();
+
+            if (enemyUnit.IsDead)
+            {
+                hasIntent = false;
+                return;
+            }
+
+            // 공격력 등 행동에 영향을 주는 상태가 바뀔 경우도 고려
+            UpdateIntent();
+        }
+
         public void EndPlayerTurn()
         {
-            if (enemy == null || playerUnit == null || enemyUnit == null)
+            if (!hasIntent || enemy == null || playerUnit == null || enemyUnit == null || playerUnit.IsDead || enemyUnit.IsDead)
                 return;
 
-            if (playerUnit.IsDead || enemyUnit.IsDead)
-                return;
-
-            int previousTurn = enemy.TurnNumber;
-
-            // 이전 적 행동에서 얻은 방어도 만료
-            enemyUnit.ResetBlock();
-
-            switch (currentIntent.type)
+            if (currentIntent.type == EnemyActionType.Attack)
             {
-                case EnemyActionType.Attack:
-                    if (currentIntent.targetId != playerUnit.Id ||
-                        currentIntent.count < 1)
-                        return;
-
-                    int damage = Mathf.Max(
-                        0,
-                        Mathf.RoundToInt(currentIntent.value));
-
-                    for (int i = 0; i < currentIntent.count; i++)
-                    {
-                        if (playerUnit.IsDead)
-                            break;
-
-                        playerUnit.TakeDamage(damage);
-                    }
-                    break;
-
-                case EnemyActionType.Defend:
-                    enemyUnit.AddBlock(
-                        Mathf.Max(0, Mathf.RoundToInt(currentIntent.value)));
-                    break;
-
-                case EnemyActionType.Buff:
-                    enemyState.attackBonus +=
-                        Mathf.Max(0f, currentIntent.value);
-                    break;
-
-                default:
-                    Debug.LogWarning("아직 구현하지 않은 행동입니다.", this);
+                if (currentIntent.targetId != playerUnit.Id ||
+                    currentIntent.count < 1)
                     return;
             }
 
-            // 계산한 최종 적 상태를 D에 전달
-            enemyState.maxHp = enemyUnit.MaxHP;
-            enemyState.nowHp = enemyUnit.CurrentHP;
-            enemyState.block = enemyUnit.Block;
+            int previousTurn = enemy.TurnNumber;
 
-            enemy.ApplyUnitState(enemyState);
-            enemy.CompleteAction();
+            // 이전 방어도 초기화
+            enemyUnit.ResetBlock();
 
-            lastAction =
-                $"적 {previousTurn}턴: {currentIntent.type}, " +
-                $"수치 {currentIntent.value}, 횟수 {currentIntent.count}";
+            if (!EnemyActionExecutor.Execute(currentIntent, enemyUnit, playerUnit))
+                return;
 
-            // 플레이어도 계산 결과로 표시 갱신
+            SyncEnemyState();
+
+            // 플레이어 표시와 사망 처리 갱신
             player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
 
-            if (playerUnit.IsDead)
-            {
-                if (intentText != null)
-                    intentText.text = "";
+            lastAction = $"적 {previousTurn}턴: {currentIntent.type}, " + $"수치 {currentIntent.value}, 횟수 {currentIntent.count}";
 
+            // 행동 완료 처리
+            if (!enemy.CompleteAction(currentIntent.actionId))
+            {
+                hasIntent = false;
+                Utils.LogWarning<EnemyPatternTest>("적 행동 완료 처리 실패");
+                return;
+            }
+
+            hasIntent = false;
+
+            if (playerUnit.IsDead || enemyUnit.IsDead)
+            {
+                enemy.ClearIntent();
                 return;
             }
 
@@ -142,8 +136,29 @@ namespace EnemyTesting
 
         private void UpdateIntent()
         {
-            currentIntent = enemy.GetIntent(enemy.TurnNumber, targetId);
+            hasIntent = enemy.TryGetIntent(enemy.TurnNumber, targetId, out currentIntent);
+
+            if (!hasIntent)
+            {
+                if (intentText != null)
+                    intentText.text = "";
+
+                Utils.LogWarning<EnemyPatternTest>("사용 가능한 적 행동이 없음");
+                return;
+            }
+
             enemy.ShowIntent(currentIntent);
+        }
+
+        private void SyncEnemyState()
+        {
+            enemyState.maxHp = enemyUnit.MaxHP;
+            enemyState.nowHp = enemyUnit.CurrentHP;
+            enemyState.block = enemyUnit.Block;
+
+            // attackBonus와 damageTakenMultiplier는
+            // 현재 테스트에서 enemyState가 보관합니다.
+            enemy.ApplyUnitState(enemyState);
         }
 
         private void OnGUI()

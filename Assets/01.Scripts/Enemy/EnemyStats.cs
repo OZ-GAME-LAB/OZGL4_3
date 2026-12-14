@@ -61,8 +61,37 @@ public class EnemyStats
     {
         foreach (var pair in baseStats)
             currentStats[pair.Key] = pair.Value;
+    }       
+
+    public EnemyUnitState GetUnitData()
+    {
+        return new EnemyUnitState
+        {
+            maxHp = MaxHp,
+            nowHp = NowHp,
+            block = NowBlock,
+
+            attackBonus = AttackBonus,
+            damageTakenMultiplier = GetStats(EnemyStatId.DamageTakenMultiplier)
+        };
+    }
+        
+    public void ApplyUnitState(EnemyUnitState state)
+    {
+        percentStats.Remove(EnemyStatId.MaxHp);
+        percentStats.Remove(EnemyStatId.DamageTakenMultiplier);
+
+        currentStats[EnemyStatId.MaxHp] = Mathf.Max(1, state.maxHp);
+        currentStats[EnemyStatId.DamageTakenMultiplier] = Mathf.Max(0f, state.damageTakenMultiplier);
+
+        nowHp = Mathf.Clamp(state.nowHp, 0, MaxHp);
+        nowBlock = Mathf.Max(0, state.block);
+        AttackBonus = Mathf.Max(0f, state.attackBonus);
+
+        OnHealthChanged?.Invoke(NowHp, MaxHp, NowBlock);
     }
 
+    #region 사용하지 않는 함수
     public void TakeDamage(float damage)
     {
         if (IsDead || damage < 0f)
@@ -93,6 +122,7 @@ public class EnemyStats
 
         Debug.Log($"남은 체력 : {nowHp}/{MaxHp}");
     }
+
 
     public void RestoreHp(int value)
     {
@@ -134,31 +164,5 @@ public class EnemyStats
         nowBlock = 0;
     }
 
-    public EnemyUnitState GetUnitData()
-    {
-        return new EnemyUnitState
-        {
-            maxHp = MaxHp,
-            nowHp = NowHp,
-            block = NowBlock,
-
-            attackBonus = AttackBonus,
-            damageTakenMultiplier = GetStats(EnemyStatId.DamageTakenMultiplier)
-        };
-    }
-        
-    public void ApplyUnitState(EnemyUnitState state)
-    {
-        percentStats.Remove(EnemyStatId.MaxHp);
-        percentStats.Remove(EnemyStatId.DamageTakenMultiplier);
-
-        currentStats[EnemyStatId.MaxHp] = Mathf.Max(1, state.maxHp);
-        currentStats[EnemyStatId.DamageTakenMultiplier] = Mathf.Max(0f, state.damageTakenMultiplier);
-
-        nowHp = Mathf.Clamp(state.nowHp, 0, MaxHp);
-        nowBlock = Mathf.Max(0, state.block);
-        AttackBonus = Mathf.Max(0f, state.attackBonus);
-
-        OnHealthChanged?.Invoke(NowHp, MaxHp, NowBlock);
-    }
+    #endregion
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace EnemyTesting
 {
-    public class TestPlayerController : MonoBehaviour, IDamageReceiver
+    public class TestPlayerController : MonoBehaviour
     {
         public int Id { get; private set; }
         public int NowHp { get; private set; }

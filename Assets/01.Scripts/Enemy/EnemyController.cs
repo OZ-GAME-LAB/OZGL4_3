@@ -2,19 +2,19 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-public interface IDamageReceiver
+public class EnemyController : MonoBehaviour
 {
-    void TakeDamage(float damage);
-}
-
-public class EnemyController : MonoBehaviour, IDamageReceiver
-{
+    [Header("적 데이터")]
     [SerializeField] private EnemyBaseData data;
     [SerializeField] private EnemyPatternData patternData;
-    [SerializeField] protected TextMeshPro intentText;
+
+    [Header("예고 표시 기능")]
+    [SerializeField] private EnemyIntentView intentView;
 
     protected EnemyStats stats;
     protected EnemyCombat combat;
+
+    private CombatHealthView healthView;
 
     public int TurnNumber => combat?.TurnNumber ?? 1;
     public int NowHp => stats?.NowHp ?? 0;
@@ -25,26 +25,36 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
 
     protected virtual void Awake()
     {
-        if (intentText != null)
-            intentText.text = "";
-
         if (data == null)
         {
-            Debug.LogWarning("EnemyBaseData 연결 안됨");
+            Utils.LogWarning<EnemyController>("EnemyBaseData 연결 안됨");
             return;
         }
 
         stats = new EnemyStats(data);
         combat = new EnemyCombat(stats);
+
+        ResetPattern();
     }
 
-    /// <summary>
-    /// 패턴 초기화
-    /// </summary>
-    /// <param name="actions"> 패턴 목록 </param>
-    public void InitializePattern(List<EnemyIntent> actions)
+    public void ResetPattern()
     {
-        combat?.ResetActionCycle(actions);
+        if (combat == null)
+        {
+            Utils.LogWarning<EnemyController>("EnemyCombat 초기화 확인 필요");
+            return;
+        }
+
+        if (patternData == null)
+        {
+            Utils.LogWarning<EnemyController>("패턴 데이터 확인 필요");
+            return;
+        }
+
+        combat.ResetActionCycle(patternData.actions);
+
+        if (patternData.actions == null || patternData.actions.Count == 0)
+            Utils.LogWarning<EnemyController>("적 행동 패턴이 비어있습니다.");
     }
 
     #region 초기값 반환 및 적용
@@ -72,8 +82,7 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
 
         if (!wasDead && stats.IsDead)
         {
-            if (intentText != null)
-                intentText.text = "";
+            ClearIntent();
 
             // 사망 판정 구역
         }
@@ -81,24 +90,37 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
     #endregion
 
     #region 적 행동
+
+
     /// <summary>
-    /// 다음 행동 정보 조회
+    /// 다음 행동 정보 조회 시도
     /// </summary>
-    /// <param name="turnNumber"></param>
-    /// <param name="targetId"></param>
     /// <returns></returns>
-    public virtual EnemyIntent GetIntent(int turnNumber, int targetId)
+    public bool TryGetIntent(int turnNumber, int targetId, out EnemyIntent intent)
     {
-        return combat != null ? combat.GetIntent(turnNumber, targetId) : default;
+        intent = default;
+
+        return combat != null && combat.TryGetIntent(turnNumber, targetId, out intent);
     }
+
+    ///// <summary>
+    ///// 다음 행동 정보 조회
+    ///// </summary>
+    ///// <param name="turnNumber"></param>
+    ///// <param name="targetId"></param>
+    ///// <returns></returns>
+    //public virtual EnemyIntent GetIntent(int turnNumber, int targetId)
+    //{
+    //    return combat != null ? combat.GetIntent(turnNumber, targetId) : default;
+    //}
 
     /// <summary>
     /// 행동 종료 후 호출(패턴 변경)
     /// </summary>
     /// <returns></returns>
-    public bool CompleteAction()
+    public bool CompleteAction(int actionId)
     {
-        return combat != null && combat.CompleteAction();
+        return combat != null && combat.CompleteAction(actionId);
     }
     #endregion
 
@@ -108,59 +130,59 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
     /// <param name="intent"> 다음 행동 </param>
     public void ShowIntent(EnemyIntent intent)
     {
-        if (intentText == null)
-            return;
-
         if (stats == null || stats.IsDead)
         {
-            intentText.text = "";
+            ClearIntent();
             return;
         }
-        
-        switch(intent.type)
-        {
-            case EnemyActionType.Attack:
-                intentText.text = intent.count <= 1 ? $"대상 {intent.targetId}: 피해 {intent.value}" : $"대상 {intent.targetId}: 피해 {intent.value}×{intent.count}";
-                break;
-            case EnemyActionType.Defend:
-                intentText.text = $"방어도 {intent.value}";
-                break;
-            case EnemyActionType.Buff:
-                intentText.text = $"피해 증가 {intent.value}";
-                break;
-                // 추 후 디버프 추가 예정
-            default:
-                intentText.text = "";
-                break;
-        }
+
+        intentView?.Show(intent);
     }
 
-    ///// <summary>
-    ///// 행동 실행
-    ///// </summary>
-    ///// <param name="intent"> 행동 </param>
-    ///// <param name="applyHit"> 피해 적용 함수 </param>
-    ///// <returns></returns>
-    //public bool ExecuteNextAction(EnemyIntent intent, IDamageReceiver target)
-    //{
-    //    return combat != null && combat.ExecuteNextAction(intent, target);
-    //}
-
-    #region 피해 적용
-    public void ApplyHit(float value)
+    public void ClearIntent()
     {
-        TakeDamage(value);
+        intentView?.Clear();
     }
 
-    public void TakeDamage(float damage)
+    protected void BindHealthView(CombatHealthView view)
     {
         if (stats == null)
             return;
 
-        stats.TakeDamage(damage);
+        if (healthView != null)
+            stats.OnHealthChanged -= healthView.ShowHealth;
 
-        if (stats.IsDead && intentText != null)
-            intentText.text = "";
+        healthView = view;
+
+        if (healthView == null)
+            return;
+
+        stats.OnHealthChanged += healthView.ShowHealth;
+
+        healthView.ShowHealth(stats.NowHp, stats.MaxHp, stats.NowBlock);
     }
+
+    protected virtual void OnDestroy()
+    {
+        if (stats != null && healthView != null)
+            stats.OnHealthChanged -= healthView.ShowHealth;
+    }
+
+    #region 피해 적용(사용X)
+    //public void ApplyHit(float value)
+    //{
+    //    TakeDamage(value);
+    //}
+
+    //public void TakeDamage(float damage)
+    //{
+    //    if (stats == null)
+    //        return;
+
+    //    stats.TakeDamage(damage);
+
+    //    if (stats.IsDead && intentText != null)
+    //        intentText.text = "";
+    //}
     #endregion
 }

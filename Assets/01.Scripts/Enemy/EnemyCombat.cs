@@ -8,6 +8,9 @@ public class EnemyCombat
 
     public int TurnNumber { get; private set; } = 1;
 
+    private int currentActionId = 1;
+    private bool hasIssuedIntent;
+
     public EnemyCombat(EnemyStats stats)
     {
         this.stats = stats;
@@ -25,45 +28,85 @@ public class EnemyCombat
 
         TurnNumber = 1;
 
+        currentActionId++;
+        hasIssuedIntent = false;
+
         //stats?.ResetBlock();
         //stats?.ResetAttackBonus();
     }
 
-    public EnemyIntent GetIntent(int turnNumber, int targetId)
+    public bool TryGetIntent(int turnNumber, int targetId, out EnemyIntent intent)
     {
+        intent = default;
+
         if (stats == null || stats.IsDead || turnNumber < 1 || actionQueue.Count == 0)
-            return default;
+            return false;
 
-        EnemyIntent intent = actionQueue.Peek();
-        intent.targetId = targetId;
+        EnemyIntent nextIntent = actionQueue.Peek();
 
-        if (intent.type == EnemyActionType.Attack)
-            intent.value += stats.AttackBonus;
+        if (nextIntent.value < 0f)
+            return false;
 
-        return intent;
+        switch (nextIntent.type)
+        {
+            case EnemyActionType.Attack:
+                if (nextIntent.count < 1)
+                    return false;
+
+                float damage = nextIntent.value + stats.AttackBonus;
+
+                if (damage < 0f)
+                    damage = 0f;
+
+                nextIntent.value = (int)(damage + 0.5f);
+
+                break;
+
+            case EnemyActionType.Defend:
+            case EnemyActionType.Buff:
+                break;
+
+            default:
+                return false;
+        }
+
+        nextIntent.targetId = targetId;
+        nextIntent.actionId = currentActionId;
+
+        intent = nextIntent;
+        hasIssuedIntent = true;
+        return true;
     }
 
-    //public bool ExecuteNextAction(EnemyIntent intent, IDamageReceiver target)
+    //public EnemyIntent GetIntent(int turnNumber, int targetId)
     //{
-    //    if (stats == null || stats.IsDead || actionQueue.Count == 0)
-    //        return false;
+    //    //if (stats == null || stats.IsDead || turnNumber < 1 || actionQueue.Count == 0)
+    //    //    return default;
 
-    //    stats.ResetBlock();
-    //    if (!EnemyActionExecutor.Execute(intent, stats, target))
-    //        return false;
+    //    //EnemyIntent intent = actionQueue.Peek();
+    //    //intent.targetId = targetId;
 
-    //    AdvancePattern();
-    //    TurnNumber++;
-    //    return true;
+    //    //if (intent.type == EnemyActionType.Attack)
+    //    //    intent.value += stats.AttackBonus;
+
+    //    //return intent;
+
+    //    TryGetIntent(turnNumber, targetId, out EnemyIntent intent);
+    //    return intent;
     //}
 
-    public bool CompleteAction()
+    public bool CompleteAction(int actionId)
     {
+        if (!hasIssuedIntent || actionId != currentActionId)
+            return false;
+
         if(actionQueue.Count == 0) 
             return false;
 
         actionQueue.Enqueue(actionQueue.Dequeue());
         TurnNumber++;
+        currentActionId++;
+        hasIssuedIntent = false;
 
         return true;
     }
