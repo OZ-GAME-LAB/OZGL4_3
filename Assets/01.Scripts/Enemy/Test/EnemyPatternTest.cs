@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -7,179 +8,273 @@ namespace EnemyTesting
     public class EnemyPatternTest : MonoBehaviour
     {
         [SerializeField, Min(1)] private int targetMaxHp = 100;
-        [SerializeField] private TextMeshPro intentText;
-        [SerializeField] private int targetId = 0;
+        [SerializeField] private int targetId;
+        [SerializeField] private TestPlayerController player;
+        [SerializeField] private TMP_FontAsset healthFont;
+        [SerializeField] private List<EnemyController> enemies = new();
 
-        private EnemyIntent currentIntent;
-        private string lastAction;
-        private TestEnemyController enemy;
-        private TestPlayerController player;
+        private class EnemyEntry
+        {
+            public EnemyController controller;
+            public BattleUnit unit;
+            public EnemyUnitState initialState;
+            public EnemyUnitState state;
+            public EnemyIntent intent;
+            public bool hasIntent;
+        }
 
+        private readonly List<EnemyEntry> enemyEntries = new();
         private BattleUnit playerUnit;
-        private BattleUnit enemyUnit;
-
-        private EnemyUnitState initialEnemyState;
-        private EnemyUnitState enemyState;
-
-        private bool hasIntent;
+        private GameObject playerTemplate;
+        private bool initialized;
+        private bool battleEnded;
+        private int turnNumber;
+        private string lastAction;
+        private string battleMessage;
 
         private void Start()
         {
-            if (intentText != null)
-                enemy = intentText.GetComponentInParent<TestEnemyController>();
-
-            if (enemy == null)
+            if (player == null || player.gameObject == gameObject)
             {
-                Debug.LogWarning("Intent Text에 테스트 적의 예고 텍스트를 연결하세요.", this);
-                enabled = false;
+                Debug.LogWarning("별도 오브젝트의 TestPlayerController를 연결하세요.", this);
                 return;
             }
 
-            player = GetComponent<TestPlayerController>();
-            if (player == null)
-                player = gameObject.AddComponent<TestPlayerController>();
+            if (!InitializeEnemies())
+                return;
 
-            initialEnemyState = enemy.GetUnitData();
+            // 플레이어가 삭제된 후에도 초기화할 수 있도록 원본을 보관합니다.
+            playerTemplate = Instantiate(player.gameObject, transform);
+            playerTemplate.name = "Player Reset Template";
+            playerTemplate.SetActive(false);
 
+            initialized = true;
             ResetPattern();
         }
 
-        public void DamageEnemy(int damage)
+        private bool InitializeEnemies()
         {
-            if (enemyUnit == null || enemyUnit.IsDead || damage <= 0)
-                return;
-
-            int appliedDamage = Mathf.Max(0, Mathf.RoundToInt(damage * enemyState.damageTakenMultiplier));
-
-            enemyUnit.TakeDamage(appliedDamage);
-            SyncEnemyState();
-
-            if (enemyUnit.IsDead)
+            enemyEntries.Clear();
+            if (enemies.Count == 0)
             {
-                hasIntent = false;
-                return;
+                Debug.LogWarning("테스트할 적을 Enemies에 등록하세요.", this);
+                return false;
             }
 
-            // 공격력 등 행동에 영향을 주는 상태가 바뀔 경우도 고려
-            UpdateIntent();
-        }
-
-        public void EndPlayerTurn()
-        {
-            if (!hasIntent || enemy == null || playerUnit == null || enemyUnit == null || playerUnit.IsDead || enemyUnit.IsDead)
-                return;
-
-            if (currentIntent.type == EnemyActionType.Attack)
+            int nextId = 0;
+            foreach (EnemyController enemy in enemies)
             {
-                if (currentIntent.targetId != playerUnit.Id ||
-                    currentIntent.count < 1)
-                    return;
+                if (enemy == null || enemyEntries.Exists(entry => entry.controller == enemy))
+                {
+                    Debug.LogWarning("적 목록의 누락 또는 중복 등록을 확인하세요.", this);
+                    return false;
+                }
+
+                EnemyUnitState state = enemy.GetUnitData();
+                if (state.maxHp <= 0 || state.nowHp <= 0)
+                {
+                    Debug.LogWarning($"{enemy.name}의 초기 스탯을 확인하세요.", this);
+                    return false;
+                }
+
+                if (nextId == targetId)
+                    nextId++;
+
+                enemyEntries.Add(new EnemyEntry
+                {
+                    controller = enemy,
+                    unit = new BattleUnit(nextId, state.maxHp),
+                    initialState = state
+                });
+                nextId++;
             }
 
-            int previousTurn = enemy.TurnNumber;
-
-            // 이전 방어도 초기화
-            enemyUnit.ResetBlock();
-
-            if (!EnemyActionExecutor.Execute(currentIntent, enemyUnit, playerUnit))
-                return;
-
-            SyncEnemyState();
-
-            // 플레이어 표시와 사망 처리 갱신
-            player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
-
-            lastAction = $"적 {previousTurn}턴: {currentIntent.type}, " + $"수치 {currentIntent.value}, 횟수 {currentIntent.count}";
-
-            // 행동 완료 처리
-            if (!enemy.CompleteAction(currentIntent.actionId))
-            {
-                hasIntent = false;
-                Utils.LogWarning<EnemyPatternTest>("적 행동 완료 처리 실패");
-                return;
-            }
-
-            hasIntent = false;
-
-            if (playerUnit.IsDead || enemyUnit.IsDead)
-            {
-                enemy.ClearIntent();
-                return;
-            }
-
-            UpdateIntent();
+            return true;
         }
 
         public void ResetPattern()
         {
-            enemyState = initialEnemyState;
+            if (!initialized)
+                return;
+
+            if (player == null)
+            {
+                GameObject restoredPlayer = Instantiate(playerTemplate);
+                restoredPlayer.name = "Test Player";
+                restoredPlayer.SetActive(true);
+                player = restoredPlayer.GetComponent<TestPlayerController>();
+            }
 
             playerUnit = new BattleUnit(targetId, Mathf.Max(1, targetMaxHp));
-            enemyUnit = new BattleUnit(1, enemyState.maxHp);
+            player.Initialize(targetId, playerUnit.MaxHP, healthFont);
 
-            // 현재 BattleUnit 생성자는 최대 HP로 시작하므로
-            // 초기 HP와 방어도를 추가 반영합니다.
-            enemyUnit.TakeDamage(Mathf.Max(0, enemyState.maxHp - enemyState.nowHp));
+            foreach (EnemyEntry entry in enemyEntries)
+            {
+                entry.state = entry.initialState;
+                entry.unit = new BattleUnit(entry.unit.Id, entry.state.maxHp);
+                entry.unit.TakeDamage(entry.state.maxHp - entry.state.nowHp);
+                entry.unit.AddBlock(entry.state.block);
+                entry.controller.ApplyUnitState(entry.state);
+                entry.controller.ResetPattern();
+            }
 
-            enemyUnit.AddBlock(enemyState.block);
-
-            player.Initialize(targetId, playerUnit.MaxHP, intentText != null ? intentText.font : null);
-
-            player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
-
-            enemy.ApplyUnitState(enemyState);
-            enemy.ResetPattern();
-
+            battleEnded = false;
+            turnNumber = 1;
+            battleMessage = "";
             lastAction = "아직 실행한 행동 없음";
-            UpdateIntent();
+            UpdateIntents();
         }
 
-        private void UpdateIntent()
+        public void DamageEnemy(int enemyId, int damage)
         {
-            hasIntent = enemy.TryGetIntent(enemy.TurnNumber, targetId, out currentIntent);
+            if (!initialized || battleEnded || damage <= 0)
+                return;
 
-            if (!hasIntent)
+            EnemyEntry entry = enemyEntries.Find(entry => entry.unit.Id == enemyId);
+            if (entry == null || entry.unit.IsDead)
+                return;
+
+            int appliedDamage = Mathf.Max(0,
+                Mathf.RoundToInt(damage * entry.state.damageTakenMultiplier));
+            entry.unit.TakeDamage(appliedDamage);
+            SyncEnemyState(entry);
+
+            if (!entry.unit.IsDead)
+                return;
+
+            entry.hasIntent = false;
+            entry.controller.ClearIntent();
+            if (enemyEntries.TrueForAll(enemy => enemy.unit.IsDead))
+                StopBattle("승리");
+        }
+
+        public void EndPlayerTurn()
+        {
+            if (!initialized || battleEnded || player == null)
+                return;
+
+            // 실행 전에 모든 적의 예고를 검증합니다.
+            foreach (EnemyEntry entry in enemyEntries)
             {
-                if (intentText != null)
-                    intentText.text = "";
+                if (entry.unit.IsDead)
+                    continue;
 
-                Utils.LogWarning<EnemyPatternTest>("사용 가능한 적 행동이 없음");
+                if (!entry.hasIntent ||
+                    (entry.intent.type == EnemyActionType.Attack &&
+                    (entry.intent.targetId != playerUnit.Id || entry.intent.count < 1)))
+                {
+                    StopBattle($"적 {entry.unit.Id}의 행동 예고를 확인하세요.");
+                    return;
+                }
+            }
+
+            List<string> actions = new();
+            foreach (EnemyEntry entry in enemyEntries)
+            {
+                if (entry.unit.IsDead)
+                    continue;
+
+                entry.unit.ResetBlock();
+                bool executed = EnemyActionExecutor.Execute(entry.intent, entry.unit, playerUnit);
+                SyncEnemyState(entry);
+                if (!executed || !entry.controller.CompleteAction(entry.intent.actionId))
+                {
+                    player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
+                    StopBattle($"적 {entry.unit.Id}의 행동 처리에 실패했습니다.");
+                    return;
+                }
+
+                actions.Add($"적 {entry.unit.Id}: {entry.intent.type} {entry.intent.value}");
+                entry.hasIntent = false;
+                if (playerUnit.IsDead)
+                    break;
+            }
+
+            lastAction = string.Join(" / ", actions);
+            player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
+            if (playerUnit.IsDead)
+            {
+                StopBattle("패배");
                 return;
             }
 
-            enemy.ShowIntent(currentIntent);
+            turnNumber++;
+            UpdateIntents();
         }
 
-        private void SyncEnemyState()
+        private void UpdateIntents()
         {
-            enemyState.maxHp = enemyUnit.MaxHP;
-            enemyState.nowHp = enemyUnit.CurrentHP;
-            enemyState.block = enemyUnit.Block;
+            foreach (EnemyEntry entry in enemyEntries)
+            {
+                entry.hasIntent = false;
+                if (entry.unit.IsDead)
+                {
+                    entry.controller.ClearIntent();
+                    continue;
+                }
 
-            // attackBonus와 damageTakenMultiplier는
-            // 현재 테스트에서 enemyState가 보관합니다.
-            enemy.ApplyUnitState(enemyState);
+                entry.hasIntent = entry.controller.TryGetIntent(
+                    entry.controller.TurnNumber, playerUnit.Id, out entry.intent);
+                if (!entry.hasIntent)
+                {
+                    StopBattle($"적 {entry.unit.Id}의 패턴 데이터를 확인하세요.");
+                    return;
+                }
+
+                entry.controller.ShowIntent(entry.intent);
+            }
+        }
+
+        private void SyncEnemyState(EnemyEntry entry)
+        {
+            entry.state.maxHp = entry.unit.MaxHP;
+            entry.state.nowHp = entry.unit.CurrentHP;
+            entry.state.block = entry.unit.Block;
+            entry.controller.ApplyUnitState(entry.state);
+        }
+
+        private void StopBattle(string message)
+        {
+            battleEnded = true;
+            battleMessage = message;
+            foreach (EnemyEntry entry in enemyEntries)
+            {
+                entry.hasIntent = false;
+                entry.controller.ClearIntent();
+            }
         }
 
         private void OnGUI()
         {
-            if (enemy == null || player == null)
+            if (!initialized)
                 return;
 
-            GUILayout.BeginArea(new Rect(16, 16, 320, 230), GUI.skin.box);
-            GUILayout.Label($"플레이어 {enemy.TurnNumber}턴");
-            GUILayout.Label($"적 행동 예고: {currentIntent.type}, 수치 {currentIntent.value}, 횟수 {currentIntent.count}");
+            GUILayout.BeginArea(new Rect(16, 16, 430, 200 + enemyEntries.Count * 100), GUI.skin.box);
+            GUILayout.Label($"플레이어 {turnNumber}턴");
+            GUILayout.Label($"플레이어 체력: {playerUnit.CurrentHP} / {playerUnit.MaxHP}");
             GUILayout.Label($"직전 행동: {lastAction}");
-            GUILayout.Label($"플레이어 체력: {player.NowHp} / {player.MaxHp}");
-            GUILayout.Label($"적 방어도: {enemy.EnemyBlock}");
-            GUILayout.Label($"적 공격력 보정: +{enemy.EnemyAttackBonus}");
+            GUILayout.Label(battleMessage);
 
+            GUI.enabled = !battleEnded;
             if (GUILayout.Button("플레이어 턴 종료"))
                 EndPlayerTurn();
 
+            foreach (EnemyEntry entry in enemyEntries)
+            {
+                GUILayout.Label($"적 {entry.unit.Id} ({entry.controller.name}) " +
+                    $"체력 {entry.unit.CurrentHP} / {entry.unit.MaxHP} ({entry.unit.Block})");
+                GUILayout.Label(entry.hasIntent
+                    ? $"예고: {entry.intent.type}, 수치 {entry.intent.value}, 횟수 {entry.intent.count}"
+                    : "행동 예고 없음");
+
+                GUI.enabled = !battleEnded && !entry.unit.IsDead;
+                if (GUILayout.Button($"적 {entry.unit.Id}에게 피해 5"))
+                    DamageEnemy(entry.unit.Id, 5);
+            }
+
+            GUI.enabled = true;
             if (GUILayout.Button("초기화"))
                 ResetPattern();
-
             GUILayout.EndArea();
         }
     }
