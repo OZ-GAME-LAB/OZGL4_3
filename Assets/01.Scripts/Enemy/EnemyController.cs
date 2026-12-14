@@ -38,6 +38,48 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
         combat = new EnemyCombat(stats);
     }
 
+    /// <summary>
+    /// 패턴 초기화
+    /// </summary>
+    /// <param name="actions"> 패턴 목록 </param>
+    public void InitializePattern(List<EnemyIntent> actions)
+    {
+        combat?.ResetActionCycle(actions);
+    }
+
+    #region 초기값 반환 및 적용
+    /// <summary>
+    /// 적 초기값 BattleUnit에 넘겨주기
+    /// </summary>
+    /// <returns></returns>
+    public EnemyUnitState GetUnitData()
+    {
+        return stats != null ? stats.GetUnitData() : default;
+    }
+
+    /// <summary>
+    /// BattleUnit 변경사항 적용
+    /// </summary>
+    /// <param name="state"></param>
+    public void ApplyUnitState(EnemyUnitState state)
+    {
+        if (stats == null)
+            return;
+
+        bool wasDead = stats.IsDead;
+
+        stats.ApplyUnitState(state);
+
+        if (!wasDead && stats.IsDead)
+        {
+            if (intentText != null)
+                intentText.text = "";
+
+            // 사망 판정 구역
+        }
+    }
+    #endregion
+
     #region 적 행동
     /// <summary>
     /// 다음 행동 정보 조회
@@ -49,6 +91,16 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
     {
         return combat != null ? combat.GetIntent(turnNumber, targetId) : default;
     }
+
+    /// <summary>
+    /// 행동 종료 후 호출(패턴 변경)
+    /// </summary>
+    /// <returns></returns>
+    public bool CompleteAction()
+    {
+        return combat != null && combat.CompleteAction();
+    }
+    #endregion
 
     /// <summary>
     /// 예고 표시
@@ -83,17 +135,16 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
         }
     }
 
-    /// <summary>
-    /// 행동 실행
-    /// </summary>
-    /// <param name="intent"> 행동 </param>
-    /// <param name="applyHit"> 피해 적용 함수 </param>
-    /// <returns></returns>
-    public bool ExecuteNextAction(EnemyIntent intent, IDamageReceiver target)
-    {
-        return combat != null && combat.ExecuteNextAction(intent, target);
-    }
-    #endregion
+    ///// <summary>
+    ///// 행동 실행
+    ///// </summary>
+    ///// <param name="intent"> 행동 </param>
+    ///// <param name="applyHit"> 피해 적용 함수 </param>
+    ///// <returns></returns>
+    //public bool ExecuteNextAction(EnemyIntent intent, IDamageReceiver target)
+    //{
+    //    return combat != null && combat.ExecuteNextAction(intent, target);
+    //}
 
     #region 피해 적용
     public void ApplyHit(float value)
@@ -112,52 +163,4 @@ public class EnemyController : MonoBehaviour, IDamageReceiver
             intentText.text = "";
     }
     #endregion
-
-    protected void ResetActionCycle(IEnumerable<EnemyIntent> actions)
-    {
-        combat?.ResetActionCycle(actions);
-    }
-
-    public bool ExecuteIntent(EnemyIntent intent, IDamageReceiver target)
-    {
-        return ExecuteNextAction(intent, target);
-    }
-
-    /// <summary>
-    /// 적 초기값 BattleUnit에 넘겨주기
-    /// </summary>
-    /// <returns></returns>
-    public EnemyUnitState GetUnitData()
-    {
-        return stats != null ? stats.GetUnitData() : default;
-    }
-
-    /// <summary>
-    /// BattleUnit 변경사항 적용
-    /// </summary>
-    /// <param name="state"></param>
-    public void ApplyUnitState(EnemyUnitState state)
-    {
-        if (stats == null)
-            return;
-
-        bool wasDead = stats.IsDead;
-
-        stats.ApplyUnitState(state);
-
-        if (stats.IsDead)
-        {
-            if (intentText != null)
-            {
-                intentText.text = "";
-                
-                // 사망 판정 구역
-            }
-        }
-    }
-
-    public bool CompleteAction()
-    {
-        return combat != null && combat.CompleteAction();
-    }
 }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace EnemyTesting
 {
@@ -7,20 +8,22 @@ namespace EnemyTesting
         private void Start()
         {
             CombatHealthView healthView = GetComponent<CombatHealthView>();
+
             if (healthView == null)
                 healthView = gameObject.AddComponent<CombatHealthView>();
+
             healthView.Initialize(intentText != null ? intentText.font : null);
             healthView.TrackEnemy(this);
         }
 
         public void ResetPattern()
         {
-            ResetActionCycle(new[]
+            InitializePattern(new List<EnemyIntent>
             {
-                new EnemyIntent(EnemyActionType.Attack, targetId: 0, value: 5),
-                new EnemyIntent(EnemyActionType.Defend, targetId: 0, value: 5),
-                new EnemyIntent(EnemyActionType.Attack, targetId: 0, value: 1, count: 2),
-                new EnemyIntent(EnemyActionType.Buff, targetId: 0, value: 3)
+                new EnemyIntent(EnemyActionType.Attack, 0, 5),
+                new EnemyIntent(EnemyActionType.Defend, 0, 5),
+                new EnemyIntent(EnemyActionType.Attack, 0, 1, 2),
+                new EnemyIntent(EnemyActionType.Buff, 0, 3)
             });
         }
     }

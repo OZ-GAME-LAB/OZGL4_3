@@ -40,5 +40,16 @@ namespace EnemyTesting
             if (IsDead)
                 Destroy(gameObject);
         }
+
+        public void ApplyBattleHealth(int nowHp, int maxHp)
+        {
+            MaxHp = Mathf.Max(1, maxHp);
+            NowHp = Mathf.Clamp(nowHp, 0, MaxHp);
+
+            healthView.ShowHealth(NowHp, MaxHp);
+
+            if (IsDead)
+                Destroy(gameObject);
+        }
     }
 }
