@@ -11,10 +11,10 @@ namespace OZGL.Progression
         private static BattleSetup pendingSetup;
 
         public BattleSetup Setup { get; private set; }
-        public BattleResult? Result { get; private set; }
-        public event Action<BattleResult> BattleEnded;
+        public global::BattleResult? Result { get; private set; }
+        public event Action<global::BattleResult> BattleEnded;
 
-        public void ReportResult(BattleResult result)
+        public void ReportResult(global::BattleResult result)
         {
             if (Result.HasValue)
                 return;
@@ -45,6 +45,9 @@ namespace OZGL.Progression
         {
             Setup = pendingSetup;
             ClearPendingSetup();
+
+            if (Setup == null)
+                Debug.LogWarning("BattleSetup이 전달되지 않았습니다. 전투를 시작하려면 Main 씬에서 출전하세요.", this);
         }
 
         private void OnDestroy()
