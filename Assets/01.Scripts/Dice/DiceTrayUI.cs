@@ -17,6 +17,9 @@ public class DiceTrayUI : MonoBehaviour
     // 드래그 중 최상단 이동에 사용할 루트 캔버스 (비어 있으면 부모에서 자동 탐색)
     [SerializeField] private Canvas _rootCanvas;
 
+    [SerializeField] private BattleController _battleController;
+
+
     // 현재 화면에 생성되어 있는 주사위 UI 목록 (key: diceId)
     private Dictionary<int, DiceView> _spawnedViews = new Dictionary<int, DiceView>();
 
@@ -31,6 +34,17 @@ public class DiceTrayUI : MonoBehaviour
         }
     }
 
+
+    private void Start()
+    {
+        if(_tryUseSkillHandler == null && _battleController != null)
+        {
+            SetTryUseSkillHandler(_battleController.TryUseSkill);
+        }
+    }
+
+
+
     private void OnEnable()
     {
         if (_diceManager == null)
@@ -41,6 +55,7 @@ public class DiceTrayUI : MonoBehaviour
         _diceManager.OnDiceRolled += HandleDiceRolled;
         _diceManager.OnDiceConsumed += HandleDiceConsumed;
         _diceManager.OnDiceCleared += HandleDiceCleared;
+        _diceManager.OnDiceFaceChanged += HandleDiceFaceChanged;
     }
 
     private void OnDisable()
@@ -53,6 +68,7 @@ public class DiceTrayUI : MonoBehaviour
         _diceManager.OnDiceRolled -= HandleDiceRolled;
         _diceManager.OnDiceConsumed -= HandleDiceConsumed;
         _diceManager.OnDiceCleared -= HandleDiceCleared;
+        _diceManager.OnDiceFaceChanged -= HandleDiceFaceChanged;
     }
 
     // 외부(BattleController 또는 테스트 스크립트)에서 TryUseSkill 콜백을 연결
@@ -130,5 +146,23 @@ public class DiceTrayUI : MonoBehaviour
         }
 
         _spawnedViews.Clear();
+    }
+
+
+    // 특정 주사위의 눈금이 변경(증감/리롤)되었을 때 해당 DiceView 텍스트만 새로고침
+    private void HandleDiceFaceChanged(int diceId, int newFace)
+    {
+        DiceView targetView;
+        bool exists = _spawnedViews.TryGetValue(diceId, out targetView);
+
+        if (!exists)
+        {
+            return;
+        }
+
+        if (targetView != null)
+        {
+            targetView.RefreshUI();
+        }
     }
 }

@@ -13,6 +13,10 @@ public class DiceManager : MonoBehaviour
 
     public event Action<int> OnDiceConsumed;
 
+    public event Action<int, int> OnDiceFaceChanged;
+    // 첫번째 int : 바뀔 주사위
+    // 두번째 int : 어떤 숫자로 바꿀것인지
+
     public IReadOnlyList<Dice> RollDice(int count)
     {
         // 이전 턴 남은 주사위 먼저 정리
@@ -109,5 +113,47 @@ public class DiceManager : MonoBehaviour
         {
             OnDiceConsumed.Invoke(diceId);
         }
+    }
+
+    public bool ModifyDiceFace(int diceId, int delta)
+    {
+        // 사용 가능한 주사위인지 먼저 확인 (없거나 이미 소모됐으면 실패)
+        Dice targetDice;
+        if (!TryGetDice(diceId, out targetDice))
+        {
+            return false;
+        }
+
+        // Dice.cs의 ModifyFace 호출해서 실제 눈금 변경 (최소 1, 상한 없음)
+        int newFace = targetDice.ModifyFace(delta);
+
+
+        if(OnDiceFaceChanged != null)
+        {
+            OnDiceFaceChanged.Invoke(diceId, newFace);
+        }
+
+        return true;
+    }
+
+    public bool RerollDice(int diceId)
+    {
+        // 사용 가능한 주사위인지 확인
+        Dice targetDice;
+        if (!TryGetDice(diceId, out targetDice))
+        {
+            return false;
+        }
+
+        // Dice.cs의 기존 Roll()을 재사용해 _faces 중 무작위 눈금 다시 뽑기
+        int newFace = targetDice.Roll();
+
+
+        if (OnDiceFaceChanged != null)
+        {
+            OnDiceFaceChanged.Invoke(diceId, newFace);
+        }
+
+        return true;
     }
 }

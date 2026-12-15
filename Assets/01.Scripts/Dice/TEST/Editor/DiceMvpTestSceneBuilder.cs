@@ -10,17 +10,26 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Assets/PSH/TEST 폴더에 단독 테스트용 프리팹과 씬을 자동 생성하는 에디터 도구
+// Assets/01.Scripts/Dice/TEST 폴더에 단독 테스트용 프리팹과 씬을 자동 생성하는 에디터 도구
 public static class DiceMvpTestSceneBuilder
 {
-    private const string TestFolderPath = "Assets/PSH/TEST";
-    private const string DicePrefabPath = "Assets/PSH/TEST/DiceView_Test.prefab";
-    private const string TestScenePath = "Assets/PSH/TEST/DiceMvpTest.unity";
+    private const string ParentFolderPath = "Assets/01.Scripts/Dice";
+    private const string TestFolderPath = "Assets/01.Scripts/Dice/TEST";
+    private const string DicePrefabPath = "Assets/01.Scripts/Dice/TEST/DiceView_Test.prefab";
+    private const string TestScenePath = "Assets/01.Scripts/Dice/TEST/DiceMvpTest.unity";
+    private const string KoreanFontPath = "Assets/03.Data/Fonts/Pretendard/Pretendard-Regular SDF.asset";
+
+    private static TMP_FontAsset _koreanFont;
 
     [MenuItem("Tools/PSH/Create Dice MVP Test Scene")]
     public static void CreateTestScene()
     {
         EnsureFolderExists();
+        _koreanFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(KoreanFontPath);
+        if (_koreanFont == null)
+        {
+            Debug.LogWarning("[DiceMvpTestSceneBuilder] 한글 폰트를 찾지 못했습니다: " + KoreanFontPath);
+        }
 
         // 1. 새 빈 씬 생성
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
@@ -48,11 +57,11 @@ public static class DiceMvpTestSceneBuilder
         GameObject managerObj = new GameObject("DiceManager");
         DiceManager diceManager = managerObj.AddComponent<DiceManager>();
 
-        // 6. 상단 상태 메시지 텍스트 (기본 TMP 폰트 호환을 위해 영문/숫자 사용, 상세 한글 로그는 Console 출력)
+        // 6. 상단 상태 메시지 텍스트
         TMP_Text statusText = CreateText(
             "StatusText",
             canvasObj.transform,
-            "Dice MVP Test Ready",
+            "주사위 테스트 준비 완료",
             36,
             new Vector2(0f, 380f),
             new Vector2(1400f, 100f)
@@ -94,7 +103,7 @@ public static class DiceMvpTestSceneBuilder
         Button rollButton = CreateButton(
             "RollButton",
             canvasObj.transform,
-            "ROLL (3)",
+            "새 턴 (굴리기)",
             new Vector2(680f, -210f),
             new Vector2(240f, 80f),
             new Color(0.2f, 0.55f, 0.3f, 1f)
@@ -104,12 +113,43 @@ public static class DiceMvpTestSceneBuilder
         Button endTurnButton = CreateButton(
             "EndTurnButton",
             canvasObj.transform,
-            "END TURN",
+            "턴 종료 (정리)",
             new Vector2(680f, -310f),
             new Vector2(240f, 80f),
             new Color(0.65f, 0.25f, 0.25f, 1f)
         );
         UnityEventTools.AddPersistentListener(endTurnButton.onClick, controller.EndPlayerTurn);
+
+        // 10-2. 주사위 트레이 위쪽: 눈금 +1 / -1 / 리롤 테스트 버튼
+        Button plusButton = CreateButton(
+            "ModifyPlusButton",
+            canvasObj.transform,
+            "눈금 +1",
+            new Vector2(-720f, -70f),
+            new Vector2(150f, 68f),
+            new Color(0.25f, 0.48f, 0.72f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(plusButton.onClick, controller.TestModifyFirstDicePlusOne);
+
+        Button minusButton = CreateButton(
+            "ModifyMinusButton",
+            canvasObj.transform,
+            "눈금 -1",
+            new Vector2(-560f, -70f),
+            new Vector2(150f, 68f),
+            new Color(0.62f, 0.42f, 0.2f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(minusButton.onClick, controller.TestModifyFirstDiceMinusOne);
+
+        Button rerollButton = CreateButton(
+            "RerollButton",
+            canvasObj.transform,
+            "리롤",
+            new Vector2(-400f, -70f),
+            new Vector2(150f, 68f),
+            new Color(0.48f, 0.32f, 0.65f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(rerollButton.onClick, controller.TestRerollFirstDice);
 
         // 11. 씬 저장
         EditorSceneManager.SaveScene(scene, TestScenePath);
@@ -123,7 +163,7 @@ public static class DiceMvpTestSceneBuilder
     {
         if (!AssetDatabase.IsValidFolder(TestFolderPath))
         {
-            AssetDatabase.CreateFolder("Assets/PSH", "TEST");
+            AssetDatabase.CreateFolder(ParentFolderPath, "TEST");
         }
     }
 
@@ -227,6 +267,10 @@ public static class DiceMvpTestSceneBuilder
         rect.sizeDelta = size;
 
         TextMeshProUGUI text = obj.AddComponent<TextMeshProUGUI>();
+        if (_koreanFont != null)
+        {
+            text.font = _koreanFont;
+        }
         text.text = content;
         text.fontSize = fontSize;
         text.alignment = TextAlignmentOptions.Center;
