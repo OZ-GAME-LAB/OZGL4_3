@@ -172,11 +172,12 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         _isDragging = false;
         _canvasGroup.blocksRaycasts = true;
 
-        IDiceDropTarget dropTarget = FindDropTarget(eventData);
+        int slotId;
+        bool hasTarget = TryFindDropSlotId(eventData, out slotId);
 
-        if (dropTarget != null && _onDropOnSlot != null && _dice != null)
+        if (hasTarget && _onDropOnSlot != null && _dice != null)
         {
-            bool succeeded = _onDropOnSlot.Invoke(_dice.GetId(), dropTarget.GetSlotId());
+            bool succeeded = _onDropOnSlot.Invoke(_dice.GetId(), slotId);
             if (succeeded)
             {
                 // 스킬 발동 성공: DiceManager.ConsumeDice -> OnDiceConsumed로 UI가 제거됨
@@ -191,16 +192,33 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
 
 
-    // 마우스 포인터 아래의 UI 오브젝트에서 IDiceDropTarget 탐색
-    private IDiceDropTarget FindDropTarget(PointerEventData eventData)
+    // 마우스 포인터 아래의 UI 오브젝트에서 IDiceDropTarget 또는 SkillSlotView 탐색
+    private bool TryFindDropSlotId(PointerEventData eventData, out int slotId)
     {
+        slotId = -1;
         GameObject hoveredObject = eventData.pointerCurrentRaycast.gameObject;
         if (hoveredObject == null)
         {
-            return null;
+            return false;
         }
 
-        return hoveredObject.GetComponentInParent<IDiceDropTarget>();
+        // 1. IDiceDropTarget 인터페이스를 구현한 슬롯 우선 탐색
+        IDiceDropTarget dropTarget = hoveredObject.GetComponentInParent<IDiceDropTarget>();
+        if (dropTarget != null)
+        {
+            slotId = dropTarget.GetSlotId();
+            return true;
+        }
+
+        // 2. 캐릭터·스킬 파트의 SkillSlotView 직접 탐색
+        SkillSlotView skillSlotView = hoveredObject.GetComponentInParent<SkillSlotView>();
+        if (skillSlotView != null && skillSlotView.SlotId >= 0)
+        {
+            slotId = skillSlotView.SlotId;
+            return true;
+        }
+
+        return false;
     }
 
 
