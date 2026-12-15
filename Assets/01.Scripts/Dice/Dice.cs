@@ -80,4 +80,17 @@ public class Dice
     {
         _isConsumed = true;
     }
+
+    // 현재 눈금을 delta 만큼 증가 또는 감소(delta < 0)시키고 최종 눈금을 반환
+    public int ModifyFace(int delta)
+    {
+        int nextFace = _face + delta;
+        if (nextFace < 1)
+        {
+            nextFace = 1;
+        }
+
+        _face = nextFace;
+        return _face;
+    }
 }
