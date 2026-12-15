@@ -14,17 +14,17 @@ public class EnemyStats
     private readonly Dictionary<EnemyStatId, float> currentStats = new();
     private readonly Dictionary<EnemyStatId, float> percentStats = new();
 
-    private float nowHp;
-    private float nowBlock;
+    private int nowHp;
+    private int nowBlock;
 
-    public event Action<float, float, float> OnHealthChanged;
+    public event Action<int, int, int> OnHealthChanged;
 
-    public float NowHp => nowHp;
-    public float NowBlock => nowBlock;
+    public int NowHp => nowHp;
+    public int NowBlock => nowBlock;
     public float AttackBonus { get; private set; }
-    public float MaxHp => GetStats(EnemyStatId.MaxHp);
+    public int MaxHp => Mathf.Max(1, Mathf.RoundToInt(GetStats(EnemyStatId.MaxHp)));
 
-    public bool IsDead => nowHp <= 0f;
+    public bool IsDead => nowHp <= 0;
 
     public EnemyStats(EnemyBaseData data)
     {
@@ -61,40 +61,70 @@ public class EnemyStats
     {
         foreach (var pair in baseStats)
             currentStats[pair.Key] = pair.Value;
+    }       
+
+    public EnemyUnitState GetUnitData()
+    {
+        return new EnemyUnitState
+        {
+            maxHp = MaxHp,
+            nowHp = NowHp,
+            block = NowBlock,
+
+            attackBonus = AttackBonus,
+            damageTakenMultiplier = GetStats(EnemyStatId.DamageTakenMultiplier)
+        };
+    }
+        
+    public void ApplyUnitState(EnemyUnitState state)
+    {
+        percentStats.Remove(EnemyStatId.MaxHp);
+        percentStats.Remove(EnemyStatId.DamageTakenMultiplier);
+
+        currentStats[EnemyStatId.MaxHp] = Mathf.Max(1, state.maxHp);
+        currentStats[EnemyStatId.DamageTakenMultiplier] = Mathf.Max(0f, state.damageTakenMultiplier);
+
+        nowHp = Mathf.Clamp(state.nowHp, 0, MaxHp);
+        nowBlock = Mathf.Max(0, state.block);
+        AttackBonus = Mathf.Max(0f, state.attackBonus);
+
+        OnHealthChanged?.Invoke(NowHp, MaxHp, NowBlock);
     }
 
+    #region 사용하지 않는 함수
     public void TakeDamage(float damage)
     {
         if (IsDead || damage < 0f)
             return;
 
-        damage *= GetStats(EnemyStatId.DamageTakenMultiplier);
+        int appliedDamage = Mathf.Max(0, Mathf.RoundToInt(damage * GetStats(EnemyStatId.DamageTakenMultiplier)));
 
         if (nowBlock > 0)
         {
-            if (nowBlock >= damage)
+            if (nowBlock >= appliedDamage)
             {
-                nowBlock -= damage;
-                damage = 0f;
+                nowBlock -= appliedDamage;
+                appliedDamage = 0;
             }
             else
             {
-                damage -= nowBlock;
-                nowBlock = 0f;
+                appliedDamage -= nowBlock;
+                nowBlock = 0;
             }
         }
 
-        nowHp -= damage;
+        nowHp -= appliedDamage;
 
         if (nowHp <= 0)
-            nowHp = 0f;
+            nowHp = 0;
 
         OnHealthChanged?.Invoke(NowHp, MaxHp, NowBlock);
 
         Debug.Log($"남은 체력 : {nowHp}/{MaxHp}");
     }
 
-    public void RestoreHp(float value)
+
+    public void RestoreHp(int value)
     {
         if (IsDead || value < 0f)
             return;
@@ -107,7 +137,7 @@ public class EnemyStats
         Debug.Log($"현재 체력 : {nowHp}/{MaxHp}");
     }
 
-    public void GetBlock(float value)
+    public void GetBlock(int value)
     {
         if (value <= 0)
             return;
@@ -133,4 +163,6 @@ public class EnemyStats
 
         nowBlock = 0;
     }
+
+    #endregion
 }

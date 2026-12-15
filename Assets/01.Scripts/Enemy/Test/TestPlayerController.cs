@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace EnemyTesting
 {
-    public class TestPlayerController : MonoBehaviour, IDamageReceiver
+    public class TestPlayerController : MonoBehaviour
     {
         public int Id { get; private set; }
         public int NowHp { get; private set; }
@@ -37,6 +37,17 @@ namespace EnemyTesting
 
             NowHp = Mathf.Max(0, NowHp - Mathf.RoundToInt(damage));
             healthView.ShowHealth(NowHp, MaxHp);
+            if (IsDead)
+                Destroy(gameObject);
+        }
+
+        public void ApplyBattleHealth(int nowHp, int maxHp)
+        {
+            MaxHp = Mathf.Max(1, maxHp);
+            NowHp = Mathf.Clamp(nowHp, 0, MaxHp);
+
+            healthView.ShowHealth(NowHp, MaxHp);
+
             if (IsDead)
                 Destroy(gameObject);
         }
