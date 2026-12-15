@@ -24,4 +24,6 @@ public class SkillSlot
 
     public void MarkUsed() => _usedThisTurn = true;
     public void ResetForTurn() => _usedThisTurn = false;
+    public bool IsUsedThisTurn => _usedThisTurn;
+
 }
