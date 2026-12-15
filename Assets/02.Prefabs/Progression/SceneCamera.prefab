@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 191976827161403114}
   - component: {fileID: 5986544211352497879}
   - component: {fileID: 3450212290876141140}
-  - component: {fileID: 5047790714292739775}
+  - component: {fileID: -4667591440465017774}
   m_Layer: 0
   m_Name: SceneCamera
   m_TagString: MainCamera
@@ -93,7 +93,7 @@ AudioListener:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2992887699166847674}
   m_Enabled: 1
---- !u!114 &5047790714292739775
+--- !u!114 &-4667591440465017774
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

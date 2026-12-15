@@ -11,16 +11,13 @@ public static class EnemyActionExecutor
             { EnemyActionType.Buff, new IncreaseAttackPattern() }
         };
 
-    public static bool Execute(EnemyIntent intent, EnemyStats source, IDamageReceiver target)
+    public static bool Execute(EnemyIntent intent, BattleUnit source, BattleUnit target)
     {
         if (source == null || source.IsDead || intent.value < 0f)
             return false;
 
         if (!patterns.TryGetValue(intent.type, out EnemyActionPattern pattern))
-        {
-            Debug.LogWarning($"지원하지 않는 행동 타입 : {intent.type}");
             return false;
-        }
 
         return pattern.Execute(intent, source, target);
     }
