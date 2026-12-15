@@ -1,42 +1,148 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
+using OZGL.Progression;
 
 public class BattleController : MonoBehaviour
 {
-    private BattleUnit playerUnit;
-    private BattleUnit enemyUnit;
+    [SerializeField] private BattleEntryPoint battleEntryPoint;
+    [SerializeField] private CharacterData characterData;
+    [SerializeField] private EnemyController enemyController;
+    [SerializeField] private DiceManager diceManager;
+    [SerializeField] private DiceTrayUI diceTrayUI;
+
+    private readonly List<(BattleUnit Unit, PartyMember Member)> playerParty = new();
+    private readonly List<EnemyController> enemies = new();
+    private readonly List<(EnemyController Enemy, EnemyIntent Intent)> enemyIntents = new();
 
     private int turnNumber;
+    private bool isResolvingSkill;
 
     public BattleState State { get; private set; } = BattleState.None;
 
     public event Action<BattleResult> BattleEnded;
 
-    /*
+    private void Start()
+    {
+        if (battleEntryPoint != null)
+        {
+            Initialize(battleEntryPoint.Setup);
+        }
+    }
+
     public void Initialize(BattleSetup setup)
     {
-        // BattleSetup 데이터 유효성 검사
-        // 아군과 적의 전투 데이터 생성
-        // InitializeBattle() 호출
-    }
-    */
-
-    private void InitializeBattle(BattleUnit player, BattleUnit enemy)
-    {
-        if (player == null || enemy == null || player.IsDead || enemy.IsDead)
+        if (State != BattleState.None)
         {
-            Debug.LogError("유효하지 않은 전투 유닛");
             return;
+        }
+
+        if (setup == null || characterData == null || enemyController == null || diceManager == null || diceTrayUI == null)
+        {
+            Debug.LogError("전투 초기화 데이터가 연결되지 않았습니다.");
+            return;
+        }
+
+        if (characterData.maxHp <= 0 || characterData.startingSkills == null)
+        {
+            Debug.LogError("유효하지 않은 캐릭터 데이터");
+            return;
+        }
+
+        if (setup.Player.StartingHealth <= 0 || setup.Player.StartingHealth > characterData.maxHp)
+        {
+            Debug.LogError("유효하지 않은 아군 시작 HP");
+            return;
+        }
+
+        if (enemyController.NowHp <= 0f)
+        {
+            Debug.LogError("유효하지 않은 적 전투 데이터");
+            return;
+        }
+
+        if (!Mathf.Approximately(enemyController.NowHp, setup.Enemy.StartingHealth))
+        {
+            Debug.LogError("BattleSetup과 몬스터의 시작 HP가 일치하지 않습니다.");
+            return;
+        }
+
+        BattleUnit player = new BattleUnit(0, characterData.maxHp);
+        PartyMember member = new PartyMember(characterData, 0);
+
+        player.TakeDamage(characterData.maxHp - setup.Player.StartingHealth);
+
+        member.CurrentHp = player.CurrentHP;
+
+        InitializeBattle(new[] { (player, member) }, new[] { enemyController });
+    }
+
+    private void InitializeBattle(IReadOnlyList<(BattleUnit Unit, PartyMember Member)> players, IReadOnlyList<EnemyController> enemyControllers)
+    {
+        if (State != BattleState.None && State != BattleState.Finished)
+        {
+            return;
+        }
+
+        if (players == null || enemyControllers == null || players.Count == 0 || enemyControllers.Count == 0)
+        {
+            Debug.LogError("유효하지 않은 전투 구성");
+            return;
+        }
+
+        HashSet<int> unitIds = new();
+        HashSet<int> slotIds = new();
+        HashSet<EnemyController> enemyReferences = new();
+
+        foreach (var player in players)
+        {
+            if (player.Unit == null || player.Member == null || player.Unit.IsDead)
+            {
+                Debug.LogError("유효하지 않은 아군 전투 데이터");
+                return;
+            }
+
+            if (!unitIds.Add(player.Unit.Id))
+            {
+                Debug.LogError("중복된 아군 유닛 ID");
+                return;
+            }
+
+            foreach (SkillSlot slot in player.Member.Slots)
+            {
+                if (slot == null || !slotIds.Add(slot.SlotId))
+                {
+                    Debug.LogError("유효하지 않거나 중복된 스킬 슬롯");
+                    return;
+                }
+            }
+        }
+
+        foreach (EnemyController enemy in enemyControllers)
+        {
+            if (enemy == null || enemy.NowHp <= 0f || !enemyReferences.Add(enemy))
+            {
+                Debug.LogError("유효하지 않거나 중복된 적 전투 데이터");
+                return;
+            }
         }
 
         State = BattleState.Initializing;
 
-        playerUnit = player;
-        enemyUnit = enemy;
+        playerParty.Clear();
+        playerParty.AddRange(players);
+
+        enemies.Clear();
+        enemies.AddRange(enemyControllers);
+
+        enemyIntents.Clear();
 
         turnNumber = 0;
+        isResolvingSkill = false;
 
-        // ClearDice() 호출하여 이전 전투의 주사위 정리
+        diceTrayUI.SetTryUseSkillHandler(TryUseSkill);
+
+        diceManager.ClearDice();
 
         StartPlayerTurn();
     }
@@ -45,55 +151,244 @@ public class BattleController : MonoBehaviour
     {
         turnNumber++;
 
-        // GetIntent(turnNumber, playerUnit.Id) 호출
-        // 반환된 EnemyIntent 저장
-        // ShowIntent() 호출하여 저장된 행동 예고 표시
+        if (!PrepareEnemyIntents())
+        {
+            Debug.LogError("적 행동 예고 초기화 실패");
+            return;
+        }
 
-        playerUnit.ResetBlock();
+        foreach (var player in playerParty)
+        {
+            if (player.Unit.IsDead)
+            {
+                continue;
+            }
 
-        // 아군 버프 및 디버프 갱신
+            player.Unit.ResetBlock();
 
-        // 각 스킬 슬롯의 ResetForTurn() 호출
+            // 아군 버프 및 디버프 갱신
 
-        // RollDice(3) 호출하여 주사위 생성
+            player.Member.ResetAllSlots();
+        }
+
+        diceManager.RollDice(3);
 
         State = BattleState.PlayerTurn;
     }
 
-    public bool TryUseSkill(int dieId, int slotId)
+    private bool PrepareEnemyIntents()
     {
-        if (State != BattleState.PlayerTurn)
+        enemyIntents.Clear();
+
+        BattleUnit target = GetOnlyLivingPlayer();
+
+        if (target == null)
+        {
+            Debug.LogError("현재 MVP에서는 생존 아군 1명을 대상으로 적 행동을 결정합니다.");
+            return false;
+        }
+
+        foreach (EnemyController enemy in enemies)
+        {
+            if (enemy.NowHp <= 0f)
+            {
+                continue;
+            }
+
+            EnemyIntent intent = enemy.GetIntent(turnNumber, target.Id);
+
+            if (!IsValidEnemyIntent(intent, target.Id))
+            {
+                Debug.LogError("유효하지 않은 적 행동 정보 또는 초기화되지 않은 행동 패턴");
+                return false;
+            }
+
+            enemyIntents.Add((enemy, intent));
+        }
+
+        foreach (var entry in enemyIntents)
+        {
+            entry.Enemy.ShowIntent(entry.Intent);
+        }
+
+        return true;
+    }
+
+    private bool IsValidEnemyIntent(EnemyIntent intent, int targetId)
+    {
+        if (intent.value < 0f || float.IsNaN(intent.value) || float.IsInfinity(intent.value))
         {
             return false;
         }
 
-        // TryGetDie() 호출하여 주사위 유효성 검사
-        // 주사위 눈금 확인
+        switch (intent.type)
+        {
+            case EnemyActionType.Attack:
+                return intent.targetId == targetId && intent.count > 0;
 
-        // slotId에 해당하는 스킬 슬롯 확인
-        // TryGetEffect() 호출하여 발동 조건 및 사용 가능 여부 검사
+            case EnemyActionType.Defend:
+            case EnemyActionType.Buff:
+                return true;
 
-        // 반환된 SkillEffect 확인 및 효과 적용
-        // 검증 또는 효과 적용 실패 시 false 반환
+            default:
+                return false;
+        }
+    }
 
-        // MarkUsed() 호출하여 스킬 사용 기록
-        // ConsumeDie(dieId) 호출하여 주사위 소모
+    private BattleUnit GetOnlyLivingPlayer()
+    {
+        BattleUnit target = null;
 
-        // CheckBattleEnd() 호출하여 승패 확인
+        foreach (var player in playerParty)
+        {
+            if (player.Unit.IsDead)
+            {
+                continue;
+            }
 
-        // 모든 처리가 성공하면 true 반환
+            if (target != null)
+            {
+                return null;
+            }
+
+            target = player.Unit;
+        }
+
+        return target;
+    }
+
+    private EnemyController GetOnlyLivingEnemy()
+    {
+        EnemyController target = null;
+
+        foreach (EnemyController enemy in enemies)
+        {
+            if (enemy.NowHp <= 0f)
+            {
+                continue;
+            }
+
+            if (target != null)
+            {
+                return null;
+            }
+
+            target = enemy;
+        }
+
+        return target;
+    }
+
+    public bool TryUseSkill(int dieId, int slotId)
+    {
+        if (State != BattleState.PlayerTurn || isResolvingSkill)
+        {
+            return false;
+        }
+
+        if (!diceManager.TryGetDice(dieId, out Dice dice))
+        {
+            return false;
+        }
+
+        isResolvingSkill = true;
+
+        try
+        {
+            EnemyController attackTarget = GetOnlyLivingEnemy();
+
+            if (!TryUseSkillWithFace(dice.GetFace(), slotId, attackTarget))
+            {
+                return false;
+            }
+
+            diceManager.ConsumeDice(dieId);
+
+            CheckBattleEnd();
+
+            return true;
+        }
+        finally
+        {
+            isResolvingSkill = false;
+        }
+    }
+
+    private bool TryUseSkillWithFace(int face, int slotId, EnemyController attackTarget = null)
+    {
+        if (State != BattleState.PlayerTurn || face < 1 || face > 6)
+        {
+            return false;
+        }
+
+        foreach (var player in playerParty)
+        {
+            if (player.Unit.IsDead)
+            {
+                continue;
+            }
+
+            foreach (SkillSlot slot in player.Member.Slots)
+            {
+                if (slot == null || slot.SlotId != slotId)
+                {
+                    continue;
+                }
+
+                if (!slot.TryGetEffect(face, out SkillEffect effect))
+                {
+                    return false;
+                }
+
+                if (!ApplySkillEffect(effect, player.Unit, attackTarget))
+                {
+                    return false;
+                }
+
+                slot.MarkUsed();
+
+                return true;
+            }
+        }
 
         return false;
     }
 
+    private bool ApplySkillEffect(SkillEffect effect, BattleUnit caster, EnemyController attackTarget)
+    {
+        if (effect == null || effect.value <= 0 || caster == null || caster.IsDead)
+        {
+            return false;
+        }
+
+        switch (effect.type)
+        {
+            case SkillEffectType.Attack:
+                if (attackTarget == null || attackTarget.NowHp <= 0f || !enemies.Contains(attackTarget))
+                {
+                    return false;
+                }
+
+                attackTarget.TakeDamage(effect.value);
+                return true;
+
+            case SkillEffectType.Defense:
+                caster.AddBlock(effect.value);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
     public void EndPlayerTurn()
     {
-        if (State != BattleState.PlayerTurn)
+        if (State != BattleState.PlayerTurn || isResolvingSkill)
         {
             return;
         }
 
-        // ClearDice() 호출하여 남은 주사위 정리
+        diceManager.ClearDice();
 
         if (CheckBattleEnd())
         {
@@ -107,29 +402,66 @@ public class BattleController : MonoBehaviour
     {
         State = BattleState.EnemyTurn;
 
-        // 적 버프 및 디버프 갱신
+        // 살아 있는 각 적의 버프 및 디버프 갱신
 
-        // 저장된 EnemyIntent의 TargetId와 Damage 확인
-        // ExecuteEnemyTurn() 호출
-    }
+        foreach (var entry in enemyIntents)
+        {
+            if (entry.Enemy.NowHp <= 0f)
+            {
+                continue;
+            }
 
-    private void ExecuteEnemyTurn(int targetId, int damage)
-    {
-        if (State != BattleState.EnemyTurn)
-        {
-            return;
-        }
+            if (!ExecuteEnemyAction(entry.Enemy, entry.Intent))
+            {
+                Debug.LogError("적 행동 실행 실패");
+                return;
+            }
 
-        if (playerUnit.Id != targetId || playerUnit.IsDead || damage < 0)
-        {
-            Debug.LogWarning("유효하지 않은 적 공격");
-        }
-        else
-        {
-            playerUnit.TakeDamage(damage);
+            if (CheckBattleEnd())
+            {
+                return;
+            }
         }
 
         EndEnemyTurn();
+    }
+
+    private bool ExecuteEnemyAction(EnemyController enemy, EnemyIntent intent)
+    {
+        if (State != BattleState.EnemyTurn || enemy == null || enemy.NowHp <= 0f || !enemies.Contains(enemy))
+        {
+            return false;
+        }
+
+        IDamageReceiver receiver = null;
+
+        if (intent.type == EnemyActionType.Attack)
+        {
+            foreach (var player in playerParty)
+            {
+                if (player.Unit.Id != intent.targetId || player.Unit.IsDead)
+                {
+                    continue;
+                }
+
+                receiver = new PlayerDamageReceiver(player.Unit);
+                break;
+            }
+
+            if (receiver == null)
+            {
+                return false;
+            }
+        }
+
+        bool success = enemy.ExecuteNextAction(intent, receiver);
+
+        foreach (var player in playerParty)
+        {
+            player.Member.CurrentHp = player.Unit.CurrentHP;
+        }
+
+        return success;
     }
 
     private void EndEnemyTurn()
@@ -149,13 +481,18 @@ public class BattleController : MonoBehaviour
 
     private bool CheckBattleEnd()
     {
-        if (playerUnit.IsDead)
+        if (State != BattleState.PlayerTurn && State != BattleState.EnemyTurn)
+        {
+            return false;
+        }
+
+        if (playerParty.TrueForAll(player => player.Unit.IsDead))
         {
             FinishBattle(BattleResult.Defeat);
             return true;
         }
 
-        if (enemyUnit.IsDead)
+        if (enemies.TrueForAll(enemy => enemy.NowHp <= 0f))
         {
             FinishBattle(BattleResult.Victory);
             return true;
@@ -173,8 +510,37 @@ public class BattleController : MonoBehaviour
 
         State = BattleState.Finished;
 
-        // 전투 종료 시 남은 주사위가 있으면 ClearDice() 호출
+        enemyIntents.Clear();
+
+        diceManager.ClearDice();
 
         BattleEnded?.Invoke(result);
+
+        if (battleEntryPoint != null)
+        {
+            OZGL.Progression.BattleResult progressionResult = result == BattleResult.Victory ? OZGL.Progression.BattleResult.Victory : OZGL.Progression.BattleResult.Defeat;
+
+            battleEntryPoint.ReportResult(progressionResult);
+        }
+    }
+
+    private sealed class PlayerDamageReceiver : IDamageReceiver
+    {
+        private readonly BattleUnit unit;
+
+        public PlayerDamageReceiver(BattleUnit unit)
+        {
+            this.unit = unit;
+        }
+
+        public void TakeDamage(float damage)
+        {
+            if (damage <= 0f || float.IsNaN(damage) || float.IsInfinity(damage))
+            {
+                return;
+            }
+
+            unit.TakeDamage(Mathf.RoundToInt(damage));
+        }
     }
 }
