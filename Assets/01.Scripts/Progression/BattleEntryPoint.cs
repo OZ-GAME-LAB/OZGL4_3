@@ -46,5 +46,11 @@ namespace OZGL.Progression
             Setup = pendingSetup;
             ClearPendingSetup();
         }
+
+        private void OnDestroy()
+        {
+            if (Setup != null)
+                Destroy(Setup);
+        }
     }
 }

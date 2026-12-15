@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -18,14 +19,22 @@ namespace OZGL.Progression
         [SerializeField] private Button backButton;
         [SerializeField] private TMP_Text partyMemberLabel;
         [SerializeField] private BattleSetup battleSetup;
+        [SerializeField] private CharacterData[] availableCharacters = System.Array.Empty<CharacterData>();
+        [SerializeField] private RectTransform characterList;
+        [SerializeField] private PartyCharacterButton characterButtonPrefab;
 
         private static bool openPartySetupOnStart;
+        private static CharacterData selectedCharacter;
+        private readonly List<PartyCharacterButton> characterButtons = new();
         private bool isLoadingBattle;
 
+        private bool CanDepart => selectedCharacter != null && battleSetup != null && battleSetup.HasEnemy;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStartPanel()
+        private static void ResetSession()
         {
             openPartySetupOnStart = false;
+            selectedCharacter = null;
         }
 
         internal static void ReturnToPartySetup()
@@ -36,9 +45,11 @@ namespace OZGL.Progression
 
         private void Start()
         {
+            BuildCharacterButtons();
+
             if (openPartySetupOnStart)
             {
-                ResetStartPanel();
+                openPartySetupOnStart = false;
                 ShowPartySetup();
                 return;
             }
@@ -56,16 +67,16 @@ namespace OZGL.Progression
         public void ShowPartySetup()
         {
             titlePanel.SetActive(false);
-            var hasParty = battleSetup != null;
-            partyMemberLabel.text = hasParty ? battleSetup.Player.DisplayName : "선택된 파티원이 없습니다";
-            departButton.interactable = hasParty;
             partySetupPanel.SetActive(true);
-            EventSystem.current.SetSelectedGameObject((hasParty ? departButton : backButton).gameObject);
+            RefreshPartySetup();
+
+            var firstButton = characterButtons.Count > 0 ? characterButtons[0].Button : backButton;
+            EventSystem.current.SetSelectedGameObject((CanDepart ? departButton : firstButton).gameObject);
         }
 
         public void StartBattle()
         {
-            if (isLoadingBattle || battleSetup == null)
+            if (isLoadingBattle || !CanDepart)
                 return;
 
             if (!Application.CanStreamedLevelBeLoaded(BattleSceneName))
@@ -76,8 +87,45 @@ namespace OZGL.Progression
 
             isLoadingBattle = true;
             departButton.interactable = false;
-            BattleEntryPoint.Prepare(battleSetup);
+            BattleEntryPoint.Prepare(battleSetup.WithPlayer(selectedCharacter));
             SceneManager.LoadSceneAsync(BattleSceneName);
+        }
+
+        private void BuildCharacterButtons()
+        {
+            var added = new HashSet<CharacterData>();
+            foreach (var character in availableCharacters)
+            {
+                if (character == null || !added.Add(character))
+                    continue;
+
+                var button = Instantiate(characterButtonPrefab, characterList);
+                button.Bind(character, TogglePartyMember);
+                characterButtons.Add(button);
+            }
+
+            if (selectedCharacter != null && !added.Contains(selectedCharacter))
+                selectedCharacter = null;
+        }
+
+        private void TogglePartyMember(CharacterData character)
+        {
+            if (isLoadingBattle)
+                return;
+
+            selectedCharacter = selectedCharacter == character ? null : character;
+            RefreshPartySetup();
+        }
+
+        private void RefreshPartySetup()
+        {
+            partyMemberLabel.text = selectedCharacter != null
+                ? $"편성된 파티원 · {selectedCharacter.characterName}"
+                : "선택된 파티원이 없습니다";
+            departButton.interactable = CanDepart;
+
+            foreach (var button in characterButtons)
+                button.ShowSelection(button.Character == selectedCharacter);
         }
     }
 }
