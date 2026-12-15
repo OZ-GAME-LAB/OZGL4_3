@@ -17,6 +17,7 @@ public class CombatHealthView : MonoBehaviour
         label = new GameObject("HP Text").AddComponent<TextMeshPro>();
         label.transform.SetParent(transform, false);
         SpriteRenderer sprite = GetComponentInChildren<SpriteRenderer>();
+
         if (sprite != null)
         {
             Bounds bounds = sprite.bounds;
@@ -31,6 +32,7 @@ public class CombatHealthView : MonoBehaviour
 
         if (font != null)
             label.font = font;
+
         label.fontSize = 4f;
         label.alignment = TextAlignmentOptions.Center;
         label.rectTransform.sizeDelta = new Vector2(4f, 0.6f);
@@ -38,15 +40,20 @@ public class CombatHealthView : MonoBehaviour
 
     public void ShowHealth(int hp, int maxHp, int block = 0)
     {
-        if (label == null || (hasValue && shownHp == hp &&
-            shownMaxHp == maxHp && shownBlock == block))
+        if (label == null)
+            return;
+
+        if (hasValue && shownHp == hp && shownMaxHp == maxHp && shownBlock == block)
             return;
 
         hasValue = true;
         shownHp = hp;
         shownMaxHp = maxHp;
         shownBlock = block;
-        string blockText = block > 0 ? $" ({block})" : "";
-        label.text = $"체력 {hp} / {maxHp}{blockText}";
+
+        if (block > 0)
+            label.SetText("체력 {0}/{1}({2})", hp, maxHp, block);
+        else
+            label.SetText("체력 {0}/{1}", hp, maxHp);
     }
 }
