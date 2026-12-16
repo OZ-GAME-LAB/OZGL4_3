@@ -24,10 +24,13 @@ public class BattleController : MonoBehaviour
 
     private void Start()
     {
-        if (battleEntryPoint != null)
+        if (battleEntryPoint == null)
         {
-            Initialize(battleEntryPoint.Setup);
+            Debug.LogError("BattleEntryPoint가 연결되지 않았습니다.");
+            return;
         }
+
+        Initialize(battleEntryPoint.Setup);
     }
 
     public void Initialize(BattleSetup setup)
@@ -135,10 +138,7 @@ public class BattleController : MonoBehaviour
                 nextEnemyId++;
             }
 
-            BattleUnit unit = new BattleUnit(nextEnemyId, enemyState.maxHp);
-
-            unit.TakeDamage(enemyState.maxHp - enemyState.nowHp);
-            unit.AddBlock(enemyState.block);
+            BattleUnit unit = new BattleUnit(nextEnemyId, enemyState.maxHp, enemyState.nowHp, enemyState.block, enemyState.attackBonus, enemyState.damageTakenMultiplier);
 
             initialEnemyUnits.Add(enemy, unit);
             unitIds.Add(nextEnemyId);
@@ -398,11 +398,7 @@ public class BattleController : MonoBehaviour
                     return false;
                 }
 
-                EnemyUnitState enemyState = attackTarget.GetUnitData();
-
-                int damage = Mathf.Max(0, Mathf.RoundToInt(effect.value * enemyState.damageTakenMultiplier));
-
-                target.TakeDamage(damage);
+                target.TakeDamage(effect.value);
 
                 SyncEnemyState(attackTarget);
 
@@ -429,6 +425,8 @@ public class BattleController : MonoBehaviour
         enemyState.maxHp = unit.MaxHP;
         enemyState.nowHp = unit.CurrentHP;
         enemyState.block = unit.Block;
+        enemyState.attackBonus = unit.AttackBonus;
+        enemyState.damageTakenMultiplier = unit.DamageTakenMultiplier;
 
         enemy.ApplyUnitState(enemyState);
     }
@@ -584,9 +582,7 @@ public class BattleController : MonoBehaviour
 
         if (battleEntryPoint != null)
         {
-            OZGL.Progression.BattleResult progressionResult = result == BattleResult.Victory ? OZGL.Progression.BattleResult.Victory : OZGL.Progression.BattleResult.Defeat;
-
-            battleEntryPoint.ReportResult(progressionResult);
+            battleEntryPoint.ReportResult(result);
         }
     }
 }
