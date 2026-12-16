@@ -394,7 +394,7 @@ MonoBehaviour:
   partyMemberLabel: {fileID: 7824057145107815280}
   battleSetup: {fileID: 11400000, guid: c3ee5b1774ba4a49aa809393c58f5932, type: 2}
   availableCharacters:
-  - {fileID: 11400000, guid: b560cd981418c0e44a5cc8b66deae7f7, type: 2}
+  - {fileID: 11400000, guid: b09fa083c9dc81a46b2b2e9f30bdc645, type: 2}
   characterList: {fileID: 214474688503361596}
   characterButtonPrefab: {fileID: 2158031153466361145, guid: 776a552c5c2a64d4eab860e211da1598, type: 3}
 --- !u!1 &1595607322196836062

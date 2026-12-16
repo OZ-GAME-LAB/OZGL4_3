@@ -10,7 +10,7 @@ namespace OZGL.Progression
     public sealed class GameFlowController : MonoBehaviour
     {
         private const string MainSceneName = "Main";
-        private const string BattleSceneName = "Battle";
+        private const string BattleSceneName = "DevBattle";
 
         [SerializeField] private GameObject titlePanel;
         [SerializeField] private GameObject partySetupPanel;
@@ -88,7 +88,7 @@ namespace OZGL.Progression
 
             if (!Application.CanStreamedLevelBeLoaded(BattleSceneName))
             {
-                Debug.LogError("빌드 씬 목록에 Battle 씬을 등록하세요.", this);
+                Debug.LogError($"빌드 씬 목록에 {BattleSceneName} 씬을 등록하세요.", this);
                 return;
             }
 

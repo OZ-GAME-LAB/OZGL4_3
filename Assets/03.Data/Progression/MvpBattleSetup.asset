@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe3e40685cda7c14c8a715b62e72e2fb, type: 3}
   m_Name: MvpBattleSetup
   m_EditorClassIdentifier: Assembly-CSharp::OZGL.Progression.BattleSetup
-  player: {fileID: 11400000, guid: b560cd981418c0e44a5cc8b66deae7f7, type: 2}
+  player: {fileID: 11400000, guid: b09fa083c9dc81a46b2b2e9f30bdc645, type: 2}
   enemy: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   enemyPattern: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
