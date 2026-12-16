@@ -43,6 +43,17 @@ public class CombatHealthView : MonoBehaviour
         if (label == null)
             return;
 
+        bool isVisible = hp > 0;
+
+        if (label.gameObject.activeSelf != isVisible)
+            label.gameObject.SetActive(isVisible);
+
+        if (!isVisible)
+        {
+            hasValue = false;
+            return;
+        }
+
         if (hasValue && shownHp == hp && shownMaxHp == maxHp && shownBlock == block)
             return;
 
