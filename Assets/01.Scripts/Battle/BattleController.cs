@@ -582,17 +582,7 @@ public class BattleController : MonoBehaviour
 
         if (battleEntryPoint != null)
         {
-            OZGL.Progression.BattleResult progressionResult = result == BattleResult.Victory ? OZGL.Progression.BattleResult.Victory : OZGL.Progression.BattleResult.Defeat;
-
-            battleEntryPoint.ReportResult(progressionResult);
-        }
-
-        /*
-        // BattleResult 반환 구조 변경 예정
-        if (battleEntryPoint != null)
-        {
             battleEntryPoint.ReportResult(result);
         }
-        */
     }
 }
