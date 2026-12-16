@@ -37,6 +37,8 @@ public class EnemySpawner : MonoBehaviour
             }
 
             spawnedEnemies.Add(enemy);
+            enemy.OnDeathCompleted -= HandleDeathEnemy;
+            enemy.OnDeathCompleted += HandleDeathEnemy;
 
             EnemyUnitState state = enemy.GetUnitData();
 
@@ -104,10 +106,18 @@ public class EnemySpawner : MonoBehaviour
             if (enemy == null)
                 continue;
 
+            enemy.OnDeathCompleted -= HandleDeathEnemy;
+
             enemy.gameObject.SetActive(false);
             Destroy(enemy.gameObject);
         }
 
         enemies.Clear();
+    }
+
+    private void HandleDeathEnemy(EnemyController enemy)
+    {
+        enemy.OnDeathCompleted -= HandleDeathEnemy;
+        spawnedEnemies.Remove(enemy);
     }
 }

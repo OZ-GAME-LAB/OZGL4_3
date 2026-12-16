@@ -8,7 +8,7 @@ public class IncreaseAttackPattern : EnemyActionPattern
             return false;
 
         // 공격 강화
-        //source.AddAttackBonus(intent.value);
+        source.AddAttackBonus(intent.value);
         return true;
     }
 }

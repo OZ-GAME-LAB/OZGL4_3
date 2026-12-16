@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using TMPro;
+using System;
 using UnityEngine;
 
 public class EnemyController : MonoBehaviour
@@ -15,6 +14,10 @@ public class EnemyController : MonoBehaviour
     protected EnemyCombat combat;
 
     private CombatHealthView healthView;
+
+    public event Action<EnemyController> OnDeathCompleted;
+
+    private bool isDeathCompleted;
 
     public int TurnNumber => combat?.TurnNumber ?? 1;
     public int NowHp => stats?.NowHp ?? 0;
@@ -80,11 +83,15 @@ public class EnemyController : MonoBehaviour
 
         stats.ApplyUnitState(state);
 
+        if (!stats.IsDead)
+            isDeathCompleted = false;
+
         if (!wasDead && stats.IsDead)
         {
             ClearIntent();
 
-            // 사망 판정 구역
+            // 사망 연출
+            Death();
         }
     }
     #endregion
@@ -102,17 +109,6 @@ public class EnemyController : MonoBehaviour
 
         return combat != null && combat.TryGetIntent(turnNumber, targetId, out intent);
     }
-
-    ///// <summary>
-    ///// 다음 행동 정보 조회
-    ///// </summary>
-    ///// <param name="turnNumber"></param>
-    ///// <param name="targetId"></param>
-    ///// <returns></returns>
-    //public virtual EnemyIntent GetIntent(int turnNumber, int targetId)
-    //{
-    //    return combat != null ? combat.GetIntent(turnNumber, targetId) : default;
-    //}
 
     /// <summary>
     /// 행동 종료 후 호출(패턴 변경)
@@ -160,6 +156,18 @@ public class EnemyController : MonoBehaviour
         stats.OnHealthChanged += healthView.ShowHealth;
 
         healthView.ShowHealth(stats.NowHp, stats.MaxHp, stats.NowBlock);
+    }
+
+    public void Death()
+    {
+        if (stats == null || !stats.IsDead || isDeathCompleted)
+            return;
+
+        isDeathCompleted = true;
+        OnDeathCompleted?.Invoke(this);
+
+        gameObject.SetActive(false);
+        Destroy(gameObject);
     }
 
     protected virtual void OnDestroy()
