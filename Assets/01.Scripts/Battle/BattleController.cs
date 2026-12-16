@@ -585,4 +585,24 @@ public class BattleController : MonoBehaviour
             battleEntryPoint.ReportResult(result);
         }
     }
+
+#if UNITY_EDITOR
+    private void OnGUI()
+    {
+        if (gameObject.scene.name != "DevBattle" || playerParty.Count == 0)
+        {
+            return;
+        }
+
+        BattleUnit player = playerParty[0].Unit;
+
+        GUIStyle style = new GUIStyle(GUI.skin.label);
+        style.fontSize = 26;
+
+        GUI.Box(new Rect(20, 20, 340, 150), GUIContent.none);
+        GUI.Label(new Rect(35, 30, 310, 40), $"Turn: {turnNumber}", style);
+        GUI.Label(new Rect(35, 75, 310, 40), $"Player HP: {player.CurrentHP} / {player.MaxHP}", style);
+        GUI.Label(new Rect(35, 120, 310, 40), $"Block: {player.Block}", style);
+    }
+#endif
 }
