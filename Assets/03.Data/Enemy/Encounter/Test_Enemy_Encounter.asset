@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e98c4608f27f0a349a1cfc6ae9cf82d8, type: 3}
-  m_Name: IntegrationEnemyEncounter
+  m_Name: Test_Enemy_Encounter
   m_EditorClassIdentifier: Assembly-CSharp::EnemyEncounterData
   enemySpawnDatas:
   - prefab: {fileID: 9014936762061048139, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
