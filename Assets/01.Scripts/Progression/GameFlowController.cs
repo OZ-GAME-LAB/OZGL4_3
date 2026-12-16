@@ -28,7 +28,11 @@ namespace OZGL.Progression
         private readonly List<PartyCharacterButton> characterButtons = new();
         private bool isLoadingBattle;
 
-        private bool CanDepart => selectedCharacter != null && battleSetup != null && battleSetup.HasEnemy;
+        private string BattleConfigurationError => battleSetup == null
+            ? "MainMenu에 BattleSetup 에셋을 연결하세요."
+            : battleSetup.EnemyConfigurationError;
+
+        private bool CanDepart => selectedCharacter != null && BattleConfigurationError == null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
@@ -45,6 +49,9 @@ namespace OZGL.Progression
 
         private void Start()
         {
+            if (BattleConfigurationError is string error)
+                Debug.LogError(error, this);
+
             BuildCharacterButtons();
 
             if (openPartySetupOnStart)
@@ -81,7 +88,7 @@ namespace OZGL.Progression
 
             if (!Application.CanStreamedLevelBeLoaded(BattleSceneName))
             {
-                Debug.LogError("Register the Battle scene before starting battle.", this);
+                Debug.LogError("빌드 씬 목록에 Battle 씬을 등록하세요.", this);
                 return;
             }
 
@@ -93,6 +100,16 @@ namespace OZGL.Progression
 
         private void BuildCharacterButtons()
         {
+            if (characterButtonPrefab == null || characterList == null)
+            {
+                Debug.LogError(characterButtonPrefab == null
+                    ? "MainMenu에 캐릭터 버튼 프리팹을 연결하세요."
+                    : "MainMenu에 캐릭터 목록을 표시할 영역을 연결하세요.", this);
+                selectedCharacter = null;
+                departButton.interactable = false;
+                return;
+            }
+
             var added = new HashSet<CharacterData>();
             foreach (var character in availableCharacters)
             {
@@ -103,6 +120,9 @@ namespace OZGL.Progression
                 button.Bind(character, TogglePartyMember);
                 characterButtons.Add(button);
             }
+
+            if (added.Count == 0)
+                Debug.LogError("MainMenu의 Available Characters에 캐릭터를 하나 이상 등록하세요.", this);
 
             if (selectedCharacter != null && !added.Contains(selectedCharacter))
                 selectedCharacter = null;
