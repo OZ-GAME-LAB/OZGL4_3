@@ -1,0 +1,439 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using OZGL.Progression;
+using TMPro;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// 5개 파트(전투·캐릭터/스킬·주사위·몬스터·진행)를 모두 연결한 통합 테스트 씬 생성기
+public static class IntegratedBattleTestSceneBuilder
+{
+    private const string TestFolderPath = "Assets/01.Scripts/Dice/TEST";
+    private const string TestDataFolderPath = "Assets/01.Scripts/Dice/TEST/Data";
+    private const string DicePrefabPath = "Assets/01.Scripts/Dice/TEST/DiceView_Test.prefab";
+    private const string IntegratedScenePath = "Assets/01.Scripts/Dice/TEST/DiceIntegratedBattleTest.unity";
+
+    private const string KoreanFontPath = "Assets/03.Data/Fonts/Pretendard/Pretendard-Regular SDF.asset";
+    private const string EnemyDataPath = "Assets/03.Data/Enemy/Test_Enemy_Data.asset";
+    private const string EnemyPatternPath = "Assets/03.Data/Enemy/Test_Enemy_Pattern.asset";
+
+    private static TMP_FontAsset _koreanFont;
+
+    [MenuItem("Tools/PSH/Create Integrated Battle Test Scene")]
+    public static void CreateIntegratedScene()
+    {
+        EnsureFolders();
+
+        // 1. 새 씬을 가장 먼저 생성 (NewScene 이후에 에셋을 로드해야 참조가 끊기지 않음)
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+        _koreanFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(KoreanFontPath);
+
+        // 2. 테스트용 스킬 3종, 캐릭터, BattleSetup 에셋 준비 (팀 공용 데이터 미수정)
+        SkillData attackSkill = CreateOrLoadSkill("TestSkill_Attack", "기본 공격", 0, SkillEffectType.Attack, 6);
+        SkillData defenseSkill = CreateOrLoadSkill("TestSkill_Defense", "기본 방어", 0, SkillEffectType.Defense, 5);
+        SkillData heavySkill = CreateOrLoadSkill("TestSkill_Heavy", "강타", 4, SkillEffectType.Attack, 12);
+
+        List<SkillData> skillList = new List<SkillData>();
+        skillList.Add(attackSkill);
+        skillList.Add(defenseSkill);
+        skillList.Add(heavySkill);
+
+        CharacterData testCharacter = CreateOrLoadCharacter("TestCharacter_Integrated", "테스트 모험가", 40, skillList);
+
+        EnemyBaseData enemyData = AssetDatabase.LoadAssetAtPath<EnemyBaseData>(EnemyDataPath);
+        EnemyPatternData enemyPattern = AssetDatabase.LoadAssetAtPath<EnemyPatternData>(EnemyPatternPath);
+        if (enemyData == null || enemyPattern == null)
+        {
+            Debug.LogError("[IntegratedBattleTestSceneBuilder] 몬스터 데이터 에셋을 찾지 못했습니다: " + EnemyDataPath);
+            return;
+        }
+
+        BattleSetup testSetup = CreateOrLoadBattleSetup("TestBattleSetup_Integrated", testCharacter, enemyData, enemyPattern);
+        AssetDatabase.SaveAssets();
+
+        // 3. DiceView 프리팹 로드 (없으면 새로 생성)
+        DiceView dicePrefab = EnsureDiceViewPrefab();
+
+        // 4. EventSystem 생성 (Unity Input System)
+        GameObject eventSystemObj = new GameObject("EventSystem");
+        eventSystemObj.AddComponent<EventSystem>();
+        eventSystemObj.AddComponent<InputSystemUIInputModule>();
+
+        // 5. Canvas 생성
+        GameObject canvasObj = new GameObject("Canvas");
+        Canvas canvas = canvasObj.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        canvasObj.AddComponent<GraphicRaycaster>();
+
+        // 6. 상단 HUD & 중앙 승패 결과 텍스트
+        TMP_Text hudText = CreateUIText(
+            "HudText",
+            canvasObj.transform,
+            "통합 전투 테스트 초기화 중...",
+            32,
+            new Vector2(0f, 420f),
+            new Vector2(1700f, 120f)
+        );
+
+        TMP_Text resultText = CreateUIText(
+            "ResultText",
+            canvasObj.transform,
+            "",
+            64,
+            new Vector2(0f, 140f),
+            new Vector2(1000f, 120f)
+        );
+
+        // 7. 적 오브젝트 + 실제 EnemyController + 월드 공간 EnemyIntentView
+        GameObject enemyObj = new GameObject("Enemy_Integrated");
+        enemyObj.transform.position = new Vector3(4.5f, 1.0f, 0f);
+
+        GameObject intentObj = new GameObject("EnemyIntentView");
+        intentObj.transform.SetParent(enemyObj.transform, false);
+        intentObj.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+
+        TextMeshPro worldIntentText = intentObj.AddComponent<TextMeshPro>();
+        if (_koreanFont != null)
+        {
+            worldIntentText.font = _koreanFont;
+        }
+        worldIntentText.fontSize = 5f;
+        worldIntentText.alignment = TextAlignmentOptions.Center;
+        worldIntentText.color = new Color(1f, 0.85f, 0.35f, 1f);
+        worldIntentText.text = "적 행동 예고";
+
+        EnemyIntentView intentView = intentObj.AddComponent<EnemyIntentView>();
+        SerializedObject intentSO = new SerializedObject(intentView);
+        intentSO.FindProperty("label").objectReferenceValue = worldIntentText;
+        intentSO.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(intentView);
+
+        EnemyController enemyController = enemyObj.AddComponent<EnemyController>();
+        SerializedObject enemySO = new SerializedObject(enemyController);
+        enemySO.FindProperty("data").objectReferenceValue = enemyData;
+        enemySO.FindProperty("patternData").objectReferenceValue = enemyPattern;
+        enemySO.FindProperty("intentView").objectReferenceValue = intentView;
+        enemySO.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(enemyController);
+
+        // 8. DiceManager 생성
+        GameObject diceManagerObj = new GameObject("DiceManager");
+        DiceManager diceManager = diceManagerObj.AddComponent<DiceManager>();
+
+        // 9. BattleController 생성
+        GameObject battleControllerObj = new GameObject("BattleController");
+        BattleController battleController = battleControllerObj.AddComponent<BattleController>();
+
+        // 10. 하단 왼쪽: 주사위 트레이 (DiceTrayUI)
+        GameObject trayPanel = CreatePanel(
+            "DiceTrayPanel",
+            canvasObj.transform,
+            new Vector2(-560f, -260f),
+            new Vector2(520f, 260f),
+            new Color(0.18f, 0.14f, 0.11f, 0.95f)
+        );
+
+        HorizontalLayoutGroup layoutGroup = trayPanel.AddComponent<HorizontalLayoutGroup>();
+        layoutGroup.childAlignment = TextAnchor.MiddleCenter;
+        layoutGroup.spacing = 24f;
+        layoutGroup.childControlWidth = false;
+        layoutGroup.childControlHeight = false;
+        layoutGroup.childForceExpandWidth = false;
+        layoutGroup.childForceExpandHeight = false;
+
+        DiceTrayUI diceTrayUI = trayPanel.AddComponent<DiceTrayUI>();
+        SerializedObject traySO = new SerializedObject(diceTrayUI);
+        traySO.FindProperty("_diceManager").objectReferenceValue = diceManager;
+        traySO.FindProperty("_diceViewPrefab").objectReferenceValue = dicePrefab;
+        traySO.FindProperty("_diceContainer").objectReferenceValue = trayPanel.transform;
+        traySO.FindProperty("_rootCanvas").objectReferenceValue = canvas;
+        traySO.FindProperty("_battleController").objectReferenceValue = battleController;
+        traySO.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(diceTrayUI);
+
+        // BattleController에 EnemyController, DiceManager, DiceTrayUI 연결
+        SerializedObject battleSO = new SerializedObject(battleController);
+        battleSO.FindProperty("enemyController").objectReferenceValue = enemyController;
+        battleSO.FindProperty("diceManager").objectReferenceValue = diceManager;
+        battleSO.FindProperty("diceTrayUI").objectReferenceValue = diceTrayUI;
+        battleSO.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(battleController);
+
+        // 11. 하단 중앙: 김후목 님의 실제 SkillSlotView 3개 생성 (IDiceDropTarget 없이 DiceView가 직접 인식)
+        List<SkillSlotView> skillSlotViews = new List<SkillSlotView>();
+        skillSlotViews.Add(CreateRealSkillSlotView(canvasObj.transform, 0, new Vector2(-120f, -260f)));
+        skillSlotViews.Add(CreateRealSkillSlotView(canvasObj.transform, 1, new Vector2(120f, -260f)));
+        skillSlotViews.Add(CreateRealSkillSlotView(canvasObj.transform, 2, new Vector2(360f, -260f)));
+
+        // 12. 통합 테스트 러너 생성 및 연결
+        GameObject runnerObj = new GameObject("IntegratedBattleTestRunner");
+        IntegratedBattleTestRunner runner = runnerObj.AddComponent<IntegratedBattleTestRunner>();
+        runner.Setup(battleController, diceManager, enemyController, testSetup, skillSlotViews, hudText, resultText);
+        EditorUtility.SetDirty(runner);
+
+        // 13. 하단 오른쪽: 턴 종료 / 다시 시작 버튼
+        Button endTurnButton = CreateButton(
+            "EndTurnButton",
+            canvasObj.transform,
+            "턴 종료",
+            new Vector2(680f, -210f),
+            new Vector2(240f, 80f),
+            new Color(0.65f, 0.25f, 0.25f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(endTurnButton.onClick, runner.OnClickEndTurn);
+
+        Button restartButton = CreateButton(
+            "RestartButton",
+            canvasObj.transform,
+            "다시 시작",
+            new Vector2(680f, -310f),
+            new Vector2(240f, 80f),
+            new Color(0.2f, 0.55f, 0.3f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(restartButton.onClick, runner.OnClickRestart);
+
+        // 14. 트레이 위쪽: 눈금 +1 / -1 / 리롤 테스트 버튼
+        Button plusButton = CreateButton(
+            "ModifyPlusButton",
+            canvasObj.transform,
+            "눈금 +1",
+            new Vector2(-720f, -70f),
+            new Vector2(150f, 68f),
+            new Color(0.25f, 0.48f, 0.72f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(plusButton.onClick, runner.OnClickModifyPlusOne);
+
+        Button minusButton = CreateButton(
+            "ModifyMinusButton",
+            canvasObj.transform,
+            "눈금 -1",
+            new Vector2(-560f, -70f),
+            new Vector2(150f, 68f),
+            new Color(0.62f, 0.42f, 0.2f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(minusButton.onClick, runner.OnClickModifyMinusOne);
+
+        Button rerollButton = CreateButton(
+            "RerollButton",
+            canvasObj.transform,
+            "리롤",
+            new Vector2(-400f, -70f),
+            new Vector2(150f, 68f),
+            new Color(0.48f, 0.32f, 0.65f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(rerollButton.onClick, runner.OnClickReroll);
+
+        // 15. 씬 저장
+        EditorSceneManager.SaveScene(scene, IntegratedScenePath);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        Debug.Log("[IntegratedBattleTestSceneBuilder] 통합 전투 테스트 씬 생성 완료: " + IntegratedScenePath);
+    }
+
+    private static void EnsureFolders()
+    {
+        if (!AssetDatabase.IsValidFolder(TestFolderPath))
+        {
+            AssetDatabase.CreateFolder("Assets/01.Scripts/Dice", "TEST");
+        }
+
+        if (!AssetDatabase.IsValidFolder(TestDataFolderPath))
+        {
+            AssetDatabase.CreateFolder(TestFolderPath, "Data");
+        }
+    }
+
+    private static SkillData CreateOrLoadSkill(
+        string assetName,
+        string skillName,
+        int requiredFace,
+        SkillEffectType effectType,
+        int value)
+    {
+        string path = TestDataFolderPath + "/" + assetName + ".asset";
+        SkillData skill = AssetDatabase.LoadAssetAtPath<SkillData>(path);
+        if (skill == null)
+        {
+            skill = ScriptableObject.CreateInstance<SkillData>();
+            AssetDatabase.CreateAsset(skill, path);
+        }
+
+        skill.skillName = skillName;
+        skill.requiredFace = requiredFace;
+        skill.effect = new SkillEffect();
+        skill.effect.type = effectType;
+        skill.effect.value = value;
+        EditorUtility.SetDirty(skill);
+        return skill;
+    }
+
+    private static CharacterData CreateOrLoadCharacter(
+        string assetName,
+        string characterName,
+        int maxHp,
+        List<SkillData> startingSkills)
+    {
+        string path = TestDataFolderPath + "/" + assetName + ".asset";
+        CharacterData data = AssetDatabase.LoadAssetAtPath<CharacterData>(path);
+        if (data == null)
+        {
+            data = ScriptableObject.CreateInstance<CharacterData>();
+            AssetDatabase.CreateAsset(data, path);
+        }
+
+        data.characterName = characterName;
+        data.maxHp = maxHp;
+        data.startingSkills = startingSkills;
+        EditorUtility.SetDirty(data);
+        return data;
+    }
+
+    private static BattleSetup CreateOrLoadBattleSetup(
+        string assetName,
+        CharacterData player,
+        EnemyBaseData enemy,
+        EnemyPatternData pattern)
+    {
+        string path = TestDataFolderPath + "/" + assetName + ".asset";
+        BattleSetup setup = AssetDatabase.LoadAssetAtPath<BattleSetup>(path);
+        if (setup == null)
+        {
+            setup = ScriptableObject.CreateInstance<BattleSetup>();
+            AssetDatabase.CreateAsset(setup, path);
+        }
+
+        SerializedObject so = new SerializedObject(setup);
+        so.FindProperty("player").objectReferenceValue = player;
+        so.FindProperty("enemy").objectReferenceValue = enemy;
+        so.FindProperty("enemyPattern").objectReferenceValue = pattern;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(setup);
+        return setup;
+    }
+
+    private static DiceView EnsureDiceViewPrefab()
+    {
+        DiceView existing = AssetDatabase.LoadAssetAtPath<DiceView>(DicePrefabPath);
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        GameObject root = new GameObject("DiceView_Test");
+        RectTransform rect = root.AddComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(120f, 120f);
+
+        Image bg = root.AddComponent<Image>();
+        bg.color = new Color(0.95f, 0.92f, 0.84f, 1f);
+
+        root.AddComponent<CanvasGroup>();
+        DiceView view = root.AddComponent<DiceView>();
+
+        TMP_Text faceText = CreateUIText("FaceText", root.transform, "6", 56, Vector2.zero, new Vector2(120f, 120f));
+        faceText.color = Color.black;
+
+        SerializedObject so = new SerializedObject(view);
+        so.FindProperty("_faceText").objectReferenceValue = faceText;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        PrefabUtility.SaveAsPrefabAsset(root, DicePrefabPath);
+        Object.DestroyImmediate(root);
+        AssetDatabase.SaveAssets();
+
+        return AssetDatabase.LoadAssetAtPath<DiceView>(DicePrefabPath);
+    }
+
+    // 김후목 님의 실제 SkillSlotView 컴포넌트로 스킬 슬롯 UI 생성
+    private static SkillSlotView CreateRealSkillSlotView(Transform parent, int index, Vector2 position)
+    {
+        GameObject slotObj = CreatePanel(
+            "SkillSlotView_" + index,
+            parent,
+            position,
+            new Vector2(200f, 220f),
+            new Color(0.22f, 0.38f, 0.58f, 1f)
+        );
+
+        TMP_Text nameText = CreateUIText("SkillNameText", slotObj.transform, "스킬", 30, new Vector2(0f, 40f), new Vector2(180f, 80f));
+        TMP_Text condText = CreateUIText("ConditionText", slotObj.transform, "조건", 24, new Vector2(0f, -35f), new Vector2(180f, 70f));
+
+        // 이번 턴 사용 완료 시 SkillSlotView.Bind가 자동으로 켜주는 오버레이
+        GameObject usedMark = CreatePanel(
+            "UsedMark",
+            slotObj.transform,
+            Vector2.zero,
+            new Vector2(200f, 220f),
+            new Color(0f, 0f, 0f, 0.65f)
+        );
+        CreateUIText("UsedLabel", usedMark.transform, "[사용 완료]", 28, Vector2.zero, new Vector2(180f, 80f));
+        usedMark.SetActive(false);
+
+        SkillSlotView slotView = slotObj.AddComponent<SkillSlotView>();
+        SerializedObject so = new SerializedObject(slotView);
+        so.FindProperty("skillNameText").objectReferenceValue = nameText;
+        so.FindProperty("conditionText").objectReferenceValue = condText;
+        so.FindProperty("usedMark").objectReferenceValue = usedMark;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(slotView);
+
+        return slotView;
+    }
+
+    private static GameObject CreatePanel(string name, Transform parent, Vector2 position, Vector2 size, Color color)
+    {
+        GameObject obj = new GameObject(name);
+        obj.transform.SetParent(parent, false);
+
+        RectTransform rect = obj.AddComponent<RectTransform>();
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+
+        Image img = obj.AddComponent<Image>();
+        img.color = color;
+
+        return obj;
+    }
+
+    private static TMP_Text CreateUIText(string name, Transform parent, string content, float fontSize, Vector2 position, Vector2 size)
+    {
+        GameObject obj = new GameObject(name);
+        obj.transform.SetParent(parent, false);
+
+        RectTransform rect = obj.AddComponent<RectTransform>();
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+
+        TextMeshProUGUI text = obj.AddComponent<TextMeshProUGUI>();
+        if (_koreanFont != null)
+        {
+            text.font = _koreanFont;
+        }
+        text.text = content;
+        text.fontSize = fontSize;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = Color.white;
+
+        return text;
+    }
+
+    private static Button CreateButton(string name, Transform parent, string label, Vector2 position, Vector2 size, Color color)
+    {
+        GameObject obj = CreatePanel(name, parent, position, size, color);
+        Button button = obj.AddComponent<Button>();
+
+        CreateUIText("Label", obj.transform, label, 28, Vector2.zero, size);
+        return button;
+    }
+}
+#endif

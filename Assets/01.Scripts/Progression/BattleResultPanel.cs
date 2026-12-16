@@ -15,7 +15,7 @@ namespace OZGL.Progression
                 return;
 
             entryPoint.BattleEnded += ShowResult;
-            if (entryPoint.Result is BattleResult result)
+            if (entryPoint.Result is global::BattleResult result)
                 ShowResult(result);
         }
 
@@ -25,9 +25,9 @@ namespace OZGL.Progression
                 entryPoint.BattleEnded -= ShowResult;
         }
 
-        private void ShowResult(BattleResult result)
+        private void ShowResult(global::BattleResult result)
         {
-            resultTitle.text = result == BattleResult.Victory ? "스테이지 클리어" : "패배";
+            resultTitle.text = result == global::BattleResult.Victory ? "스테이지 클리어" : "패배";
             resultPanel.SetActive(true);
         }
     }

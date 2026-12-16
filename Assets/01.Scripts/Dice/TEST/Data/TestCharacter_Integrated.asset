@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a23b5e5953774bc49af49b66b8456863, type: 3}
+  m_Name: TestCharacter_Integrated
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: "\uD14C\uC2A4\uD2B8 \uBAA8\uD5D8\uAC00"
+  maxHp: 40
+  startingSkills:
+  - {fileID: 11400000, guid: b46bc4ac97cc2084d9246f8c6bfd95fc, type: 2}
+  - {fileID: 11400000, guid: 08550efb5cb60164e86e54450db129f2, type: 2}
+  - {fileID: 11400000, guid: 9c6802fc8ee181149a48d8ae3ca0e1cb, type: 2}

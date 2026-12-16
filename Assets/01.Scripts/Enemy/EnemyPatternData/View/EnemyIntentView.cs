@@ -5,23 +5,38 @@ public class EnemyIntentView : MonoBehaviour
 {
     [SerializeField] private TextMeshPro label;
 
+    private bool hasValue;
+    private EnemyIntent shownIntent;
+
     public void Show(EnemyIntent intent)
     {
         if (label == null)
             return;
 
+        bool sameAction = shownIntent.type == intent.type && shownIntent.targetId == intent.targetId;
+        bool sameValue = shownIntent.value == intent.value && shownIntent.count == intent.count;
+
+        if (hasValue && sameAction && sameValue)
+            return;
+
+        hasValue = true;
+        shownIntent = intent;
+
         switch (intent.type)
         {
             case EnemyActionType.Attack:
-                label.text = intent.count <= 1 ? $"대상 {intent.targetId}: 피해 {intent.value}" : $"대상 {intent.targetId}: 피해 {intent.value}x{intent.count}";
+                if (intent.count <= 1)
+                    label.SetText("대상 {0}: 피해 {1}", intent.targetId, intent.value);
+                else
+                    label.SetText("대상 {0}: 피해{1}x{2}", intent.targetId, intent.value, intent.count);
                 break;
 
             case EnemyActionType.Defend:
-                label.text = $"방어도 {intent.value}";
+                label.SetText("방어도 {0}", intent.value);
                 break;
 
             case EnemyActionType.Buff:
-                label.text = $"공격력 증가 {intent.value}";
+                label.SetText("공격력 증가 {0}", intent.value);
                 break;
 
             default:
@@ -33,6 +48,8 @@ public class EnemyIntentView : MonoBehaviour
     public void Clear()
     {
         if (label != null)
-            label.text = "";
+            label.SetText(string.Empty);
+
+        hasValue = false;
     }
 }
