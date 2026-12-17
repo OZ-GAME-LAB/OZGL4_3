@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 
@@ -28,6 +30,7 @@ namespace EnemyTesting
         private GameObject playerTemplate;
         private bool initialized;
         private bool battleEnded;
+        private CancellationTokenSource turnCancellation;
         private int turnNumber;
         private string lastAction;
         private string battleMessage;
@@ -97,6 +100,8 @@ namespace EnemyTesting
             if (!initialized)
                 return;
 
+            CancelTurn();
+
             if (player == null)
             {
                 GameObject restoredPlayer = Instantiate(playerTemplate);
@@ -111,9 +116,9 @@ namespace EnemyTesting
             foreach (EnemyEntry entry in enemyEntries)
             {
                 entry.state = entry.initialState;
-                entry.unit = new BattleUnit(entry.unit.Id, entry.state.maxHp);
-                entry.unit.TakeDamage(entry.state.maxHp - entry.state.nowHp);
-                entry.unit.AddBlock(entry.state.block);
+                entry.unit = new BattleUnit(entry.unit.Id, entry.state.maxHp,
+                    entry.state.nowHp, entry.state.block, entry.state.attackBonus,
+                    entry.state.damageTakenMultiplier);
                 entry.controller.ApplyUnitState(entry.state);
                 entry.controller.ResetPattern();
             }
@@ -127,16 +132,14 @@ namespace EnemyTesting
 
         public void DamageEnemy(int enemyId, int damage)
         {
-            if (!initialized || battleEnded || damage <= 0)
+            if (!initialized || battleEnded || turnCancellation != null || damage <= 0)
                 return;
 
             EnemyEntry entry = enemyEntries.Find(entry => entry.unit.Id == enemyId);
             if (entry == null || entry.unit.IsDead)
                 return;
 
-            int appliedDamage = Mathf.Max(0,
-                Mathf.RoundToInt(damage * entry.state.damageTakenMultiplier));
-            entry.unit.TakeDamage(appliedDamage);
+            entry.unit.TakeDamage(damage);
             SyncEnemyState(entry);
 
             if (!entry.unit.IsDead)
@@ -150,56 +153,96 @@ namespace EnemyTesting
 
         public void EndPlayerTurn()
         {
-            if (!initialized || battleEnded || player == null)
+            if (!initialized || battleEnded || player == null ||
+                !isActiveAndEnabled || turnCancellation != null)
                 return;
 
-            // 실행 전에 모든 적의 예고를 검증합니다.
-            foreach (EnemyEntry entry in enemyEntries)
-            {
-                if (entry.unit.IsDead)
-                    continue;
+            ExecuteEnemyTurn().Forget();
+        }
 
-                if (!entry.hasIntent ||
-                    (entry.intent.type == EnemyActionType.Attack &&
-                    (entry.intent.targetId != playerUnit.Id || entry.intent.count < 1)))
+        private async UniTask ExecuteEnemyTurn()
+        {
+            var cancellation = new CancellationTokenSource();
+            turnCancellation = cancellation;
+            CancellationToken ctk = cancellation.Token;
+
+            try
+            {
+                // 실행 전에 모든 적의 예고를 검증합니다.
+                foreach (EnemyEntry entry in enemyEntries)
                 {
-                    StopBattle($"적 {entry.unit.Id}의 행동 예고를 확인하세요.");
-                    return;
+                    if (entry.unit.IsDead)
+                        continue;
+
+                    if (!entry.hasIntent ||
+                        (entry.intent.type == EnemyActionType.Attack &&
+                        (entry.intent.targetId != playerUnit.Id || entry.intent.count < 1)))
+                    {
+                        StopBattle($"적 {entry.unit.Id}의 행동 예고를 확인하세요.");
+                        return;
+                    }
                 }
-            }
 
-            List<string> actions = new();
-            foreach (EnemyEntry entry in enemyEntries)
-            {
-                if (entry.unit.IsDead)
-                    continue;
-
-                entry.unit.ResetBlock();
-                bool executed = EnemyActionExecutor.Execute(entry.intent, entry.unit, playerUnit);
-                SyncEnemyState(entry);
-                if (!executed || !entry.controller.CompleteAction(entry.intent.actionId))
+                List<string> actions = new();
+                foreach (EnemyEntry entry in enemyEntries)
                 {
+                    if (entry.unit.IsDead)
+                        continue;
+
+                    entry.unit.ResetBlock();
+                    bool executed = await EnemyActionExecutor.Execute(
+                        entry.intent, entry.unit, playerUnit, ctk);
+
+                    // 초기화 또는 비활성화 후에는 이전 턴의 결과를 반영하지 않습니다.
+                    if (ctk.IsCancellationRequested)
+                        return;
+
+                    SyncEnemyState(entry);
                     player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
-                    StopBattle($"적 {entry.unit.Id}의 행동 처리에 실패했습니다.");
+                    if (!executed || !entry.controller.CompleteAction(entry.intent.actionId))
+                    {
+                        StopBattle($"적 {entry.unit.Id}의 행동 처리에 실패했습니다.");
+                        return;
+                    }
+
+                    actions.Add($"적 {entry.unit.Id}: {entry.intent.type} {entry.intent.value}");
+                    entry.hasIntent = false;
+                    if (playerUnit.IsDead)
+                        break;
+                }
+
+                lastAction = string.Join(" / ", actions);
+                if (playerUnit.IsDead)
+                {
+                    StopBattle("패배");
                     return;
                 }
 
-                actions.Add($"적 {entry.unit.Id}: {entry.intent.type} {entry.intent.value}");
-                entry.hasIntent = false;
-                if (playerUnit.IsDead)
-                    break;
+                turnNumber++;
+                UpdateIntents();
             }
-
-            lastAction = string.Join(" / ", actions);
-            player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
-            if (playerUnit.IsDead)
+            finally
             {
-                StopBattle("패배");
-                return;
-            }
+                if (turnCancellation == cancellation)
+                    turnCancellation = null;
 
-            turnNumber++;
-            UpdateIntents();
+                cancellation.Dispose();
+            }
+        }
+
+        private void CancelTurn()
+        {
+            CancellationTokenSource cancellation = turnCancellation;
+            turnCancellation = null;
+            cancellation?.Cancel();
+        }
+
+        private void OnDisable()
+        {
+            if (turnCancellation != null)
+                StopBattle("행동이 중단되었습니다. 초기화하세요.");
+
+            CancelTurn();
         }
 
         private void UpdateIntents()
@@ -230,6 +273,8 @@ namespace EnemyTesting
             entry.state.maxHp = entry.unit.MaxHP;
             entry.state.nowHp = entry.unit.CurrentHP;
             entry.state.block = entry.unit.Block;
+            entry.state.attackBonus = entry.unit.AttackBonus;
+            entry.state.damageTakenMultiplier = entry.unit.DamageTakenMultiplier;
             entry.controller.ApplyUnitState(entry.state);
         }
 
@@ -255,7 +300,7 @@ namespace EnemyTesting
             GUILayout.Label($"직전 행동: {lastAction}");
             GUILayout.Label(battleMessage);
 
-            GUI.enabled = !battleEnded;
+            GUI.enabled = !battleEnded && turnCancellation == null;
             if (GUILayout.Button("플레이어 턴 종료"))
                 EndPlayerTurn();
 
@@ -267,7 +312,7 @@ namespace EnemyTesting
                     ? $"예고: {entry.intent.type}, 수치 {entry.intent.value}, 횟수 {entry.intent.count}"
                     : "행동 예고 없음");
 
-                GUI.enabled = !battleEnded && !entry.unit.IsDead;
+                GUI.enabled = !battleEnded && turnCancellation == null && !entry.unit.IsDead;
                 if (GUILayout.Button($"적 {entry.unit.Id}에게 피해 5"))
                     DamageEnemy(entry.unit.Id, 5);
             }
