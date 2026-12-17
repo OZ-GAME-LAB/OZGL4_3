@@ -407,18 +407,7 @@ public class BattleController : MonoBehaviour
         switch (effect.type)
         {
             case SkillEffectType.Attack:
-                EnemyController attackTarget = GetFrontLivingEnemy();
-
-                if (attackTarget == null || !enemyUnits.TryGetValue(attackTarget, out BattleUnit target) || target.IsDead)
-                {
-                    return false;
-                }
-
-                target.TakeDamage(effect.value);
-
-                SyncEnemyState(attackTarget);
-
-                return true;
+                return ApplyDamageToEnemy(GetFrontLivingEnemy(), effect.value);
 
             case SkillEffectType.Defense:
                 caster.AddBlock(effect.value);
@@ -427,6 +416,20 @@ public class BattleController : MonoBehaviour
             default:
                 return false;
         }
+    }
+
+    private bool ApplyDamageToEnemy(EnemyController enemy, int damage)
+    {
+        if (enemy == null || damage <= 0 || !enemyUnits.TryGetValue(enemy, out BattleUnit target) || target.IsDead)
+        {
+            return false;
+        }
+
+        target.TakeDamage(damage);
+
+        SyncEnemyState(enemy);
+
+        return true;
     }
 
     private void SyncEnemyState(EnemyController enemy)
