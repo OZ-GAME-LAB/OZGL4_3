@@ -2,7 +2,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using OZGL.Progression;
-
+using Cysharp.Threading.Tasks;
+using System.Threading;
 public class BattleController : MonoBehaviour
 {
     [SerializeField] private BattleEntryPoint battleEntryPoint;
@@ -17,6 +18,7 @@ public class BattleController : MonoBehaviour
 
     private int turnNumber;
     private bool isResolvingSkill;
+    private CancellationTokenSource enemyTurnCancellation;
 
     public BattleState State { get; private set; } = BattleState.None;
 
@@ -220,6 +222,12 @@ public class BattleController : MonoBehaviour
                 continue;
             }
 
+            if (enemy == null)
+            {
+                Debug.LogError("생존한 적의 오브젝트가 존재하지 않습니다.");
+                return false;
+            }
+
             if (!enemy.TryGetIntent(enemy.TurnNumber, target.Id, out EnemyIntent intent))
             {
                 Debug.LogError("적 행동 정보 조회 실패");
@@ -286,26 +294,36 @@ public class BattleController : MonoBehaviour
         return target;
     }
 
-    private EnemyController GetOnlyLivingEnemy()
+    private EnemyController GetFrontLivingEnemy()
     {
-        EnemyController target = null;
-
         foreach (EnemyController enemy in enemies)
         {
-            if (enemyUnits[enemy].IsDead)
+            if (enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit) || unit.IsDead)
             {
                 continue;
             }
 
-            if (target != null)
-            {
-                return null;
-            }
-
-            target = enemy;
+            return enemy;
         }
 
-        return target;
+        return null;
+    }
+
+    private EnemyController GetRearLivingEnemy()
+    {
+        for (int i = enemies.Count - 1; i >= 0; i--)
+        {
+            EnemyController enemy = enemies[i];
+
+            if (enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit) || unit.IsDead)
+            {
+                continue;
+            }
+
+            return enemy;
+        }
+
+        return null;
     }
 
     public bool TryUseSkill(int dieId, int slotId)
@@ -324,9 +342,7 @@ public class BattleController : MonoBehaviour
 
         try
         {
-            EnemyController attackTarget = GetOnlyLivingEnemy();
-
-            if (!TryUseSkillWithFace(dice.GetFace(), slotId, attackTarget))
+            if (!TryUseSkillWithFace(dice.GetFace(), slotId))
             {
                 return false;
             }
@@ -343,7 +359,7 @@ public class BattleController : MonoBehaviour
         }
     }
 
-    private bool TryUseSkillWithFace(int face, int slotId, EnemyController attackTarget = null)
+    private bool TryUseSkillWithFace(int face, int slotId)
     {
         if (State != BattleState.PlayerTurn || face < 1 || face > 6)
         {
@@ -369,7 +385,7 @@ public class BattleController : MonoBehaviour
                     return false;
                 }
 
-                if (!ApplySkillEffect(effect, player.Unit, attackTarget))
+                if (!ApplySkillEffect(effect, player.Unit))
                 {
                     return false;
                 }
@@ -383,7 +399,7 @@ public class BattleController : MonoBehaviour
         return false;
     }
 
-    private bool ApplySkillEffect(SkillEffect effect, BattleUnit caster, EnemyController attackTarget)
+    private bool ApplySkillEffect(SkillEffect effect, BattleUnit caster)
     {
         if (effect == null || effect.value <= 0 || caster == null || caster.IsDead)
         {
@@ -393,16 +409,7 @@ public class BattleController : MonoBehaviour
         switch (effect.type)
         {
             case SkillEffectType.Attack:
-                if (attackTarget == null || !enemyUnits.TryGetValue(attackTarget, out BattleUnit target) || target.IsDead)
-                {
-                    return false;
-                }
-
-                target.TakeDamage(effect.value);
-
-                SyncEnemyState(attackTarget);
-
-                return true;
+                return ApplyDamageToEnemy(GetFrontLivingEnemy(), effect.value);
 
             case SkillEffectType.Defense:
                 caster.AddBlock(effect.value);
@@ -411,6 +418,20 @@ public class BattleController : MonoBehaviour
             default:
                 return false;
         }
+    }
+
+    private bool ApplyDamageToEnemy(EnemyController enemy, int damage)
+    {
+        if (enemy == null || damage <= 0 || !enemyUnits.TryGetValue(enemy, out BattleUnit target) || target.IsDead)
+        {
+            return false;
+        }
+
+        target.TakeDamage(damage);
+
+        SyncEnemyState(enemy);
+
+        return true;
     }
 
     private void SyncEnemyState(EnemyController enemy)
@@ -445,40 +466,70 @@ public class BattleController : MonoBehaviour
             return;
         }
 
-        StartEnemyTurn();
+        StartEnemyTurn().Forget();
     }
 
-    private void StartEnemyTurn()
+    private async UniTask StartEnemyTurn()
     {
         State = BattleState.EnemyTurn;
 
-        // 살아 있는 각 적의 버프 및 디버프 갱신
+        enemyTurnCancellation = enemyTurnCancellation.LinkToken(destroyCancellationToken);
 
-        foreach (var entry in enemyIntents)
+        CancellationToken ctk = enemyTurnCancellation.Token;
+
+        try
         {
-            if (enemyUnits[entry.Enemy].IsDead)
+            foreach (var entry in enemyIntents)
             {
-                continue;
+                if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn)
+                {
+                    return;
+                }
+
+                if (enemyUnits[entry.Enemy].IsDead)
+                {
+                    continue;
+                }
+
+                bool success = await ExecuteEnemyAction(entry.Enemy, entry.Intent, ctk);
+
+                if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn)
+                {
+                    return;
+                }
+
+                if (!success)
+                {
+                    Debug.LogError("적 행동 실행 실패");
+                    return;
+                }
+
+                if (CheckBattleEnd())
+                {
+                    return;
+                }
             }
 
-            if (!ExecuteEnemyAction(entry.Enemy, entry.Intent))
-            {
-                Debug.LogError("적 행동 실행 실패");
-                return;
-            }
-
-            if (CheckBattleEnd())
+            if (ctk.IsCancellationRequested)
             {
                 return;
             }
+        }
+        catch (OperationCanceledException) when (ctk.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            enemyTurnCancellation = enemyTurnCancellation.RemoveToken();
         }
 
         EndEnemyTurn();
     }
 
-    private bool ExecuteEnemyAction(EnemyController enemy, EnemyIntent intent)
+    private async UniTask<bool> ExecuteEnemyAction(EnemyController enemy, EnemyIntent intent, CancellationToken ctk)
     {
-        if (State != BattleState.EnemyTurn || enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit source) || source.IsDead)
+        if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn || enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit source) || source.IsDead)
         {
             return false;
         }
@@ -506,7 +557,12 @@ public class BattleController : MonoBehaviour
 
         source.ResetBlock();
 
-        bool success = EnemyActionExecutor.Execute(intent, source, target);
+        bool success = await EnemyActionExecutor.Execute(intent, source, target, ctk);
+
+        if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn || enemy == null)
+        {
+            return false;
+        }
 
         SyncEnemyState(enemy);
 
@@ -571,6 +627,11 @@ public class BattleController : MonoBehaviour
 
         foreach (EnemyController enemy in enemies)
         {
+            if (enemy == null)
+            {
+                continue;
+            }
+
             enemy.ClearIntent();
         }
 
@@ -589,20 +650,23 @@ public class BattleController : MonoBehaviour
 #if UNITY_EDITOR
     private void OnGUI()
     {
-        if (gameObject.scene.name != "DevBattle" || playerParty.Count == 0)
+        if (playerParty.Count == 0)
         {
             return;
         }
 
-        BattleUnit player = playerParty[0].Unit;
+        if(gameObject.scene.name == "DevBattle" || gameObject.scene.name == "DevMultiBattle")
+        {
+            BattleUnit player = playerParty[0].Unit;
 
-        GUIStyle style = new GUIStyle(GUI.skin.label);
-        style.fontSize = 26;
+            GUIStyle style = new GUIStyle(GUI.skin.label);
+            style.fontSize = 26;
 
-        GUI.Box(new Rect(20, 20, 340, 150), GUIContent.none);
-        GUI.Label(new Rect(35, 30, 310, 40), $"Turn: {turnNumber}", style);
-        GUI.Label(new Rect(35, 75, 310, 40), $"Player HP: {player.CurrentHP} / {player.MaxHP}", style);
-        GUI.Label(new Rect(35, 120, 310, 40), $"Block: {player.Block}", style);
+            GUI.Box(new Rect(20, 20, 340, 150), GUIContent.none);
+            GUI.Label(new Rect(35, 30, 310, 40), $"Turn: {turnNumber}", style);
+            GUI.Label(new Rect(35, 75, 310, 40), $"Player HP: {player.CurrentHP} / {player.MaxHP}", style);
+            GUI.Label(new Rect(35, 120, 310, 40), $"Block: {player.Block}", style);
+        }
     }
 #endif
 }
