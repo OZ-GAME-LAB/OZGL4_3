@@ -43,6 +43,7 @@ namespace OZGL.Progression
 
         internal static void ReturnToPartySetup()
         {
+            RunManager.EndRun();
             openPartySetupOnStart = true;
             SceneManager.LoadSceneAsync(MainSceneName);
         }
@@ -86,6 +87,12 @@ namespace OZGL.Progression
             if (isLoadingBattle || !CanDepart)
                 return;
 
+            if (selectedCharacter.maxHp <= 0 || selectedCharacter.startingSkills == null)
+            {
+                Debug.LogError("선택한 캐릭터의 최대 HP와 시작 스킬 목록을 확인하세요.", this);
+                return;
+            }
+
             if (!Application.CanStreamedLevelBeLoaded(BattleSceneName))
             {
                 Debug.LogError($"빌드 씬 목록에 {BattleSceneName} 씬을 등록하세요.", this);
@@ -94,7 +101,8 @@ namespace OZGL.Progression
 
             isLoadingBattle = true;
             departButton.interactable = false;
-            BattleEntryPoint.Prepare(battleSetup.WithPlayer(selectedCharacter));
+            var run = RunManager.StartRun(selectedCharacter);
+            BattleEntryPoint.Prepare(battleSetup.ForRun(run));
             SceneManager.LoadSceneAsync(BattleSceneName);
         }
 
