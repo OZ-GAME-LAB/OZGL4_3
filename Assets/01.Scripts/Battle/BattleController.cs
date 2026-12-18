@@ -2,7 +2,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using OZGL.Progression;
-
+using Cysharp.Threading.Tasks;
+using System.Threading;
 public class BattleController : MonoBehaviour
 {
     [SerializeField] private BattleEntryPoint battleEntryPoint;
@@ -17,6 +18,7 @@ public class BattleController : MonoBehaviour
 
     private int turnNumber;
     private bool isResolvingSkill;
+    private CancellationTokenSource enemyTurnCancellation;
 
     public BattleState State { get; private set; } = BattleState.None;
 
@@ -464,40 +466,70 @@ public class BattleController : MonoBehaviour
             return;
         }
 
-        StartEnemyTurn();
+        StartEnemyTurn().Forget();
     }
 
-    private void StartEnemyTurn()
+    private async UniTask StartEnemyTurn()
     {
         State = BattleState.EnemyTurn;
 
-        // 살아 있는 각 적의 버프 및 디버프 갱신
+        enemyTurnCancellation = enemyTurnCancellation.LinkToken(destroyCancellationToken);
 
-        foreach (var entry in enemyIntents)
+        CancellationToken ctk = enemyTurnCancellation.Token;
+
+        try
         {
-            if (enemyUnits[entry.Enemy].IsDead)
+            foreach (var entry in enemyIntents)
             {
-                continue;
+                if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn)
+                {
+                    return;
+                }
+
+                if (enemyUnits[entry.Enemy].IsDead)
+                {
+                    continue;
+                }
+
+                bool success = await ExecuteEnemyAction(entry.Enemy, entry.Intent, ctk);
+
+                if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn)
+                {
+                    return;
+                }
+
+                if (!success)
+                {
+                    Debug.LogError("적 행동 실행 실패");
+                    return;
+                }
+
+                if (CheckBattleEnd())
+                {
+                    return;
+                }
             }
 
-            if (!ExecuteEnemyAction(entry.Enemy, entry.Intent))
-            {
-                Debug.LogError("적 행동 실행 실패");
-                return;
-            }
-
-            if (CheckBattleEnd())
+            if (ctk.IsCancellationRequested)
             {
                 return;
             }
+        }
+        catch (OperationCanceledException) when (ctk.IsCancellationRequested)
+        {
+            return;
+        }
+        finally
+        {
+            enemyTurnCancellation = enemyTurnCancellation.RemoveToken();
         }
 
         EndEnemyTurn();
     }
 
-    private bool ExecuteEnemyAction(EnemyController enemy, EnemyIntent intent)
+    private async UniTask<bool> ExecuteEnemyAction(EnemyController enemy, EnemyIntent intent, CancellationToken ctk)
     {
-        if (State != BattleState.EnemyTurn || enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit source) || source.IsDead)
+        if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn || enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit source) || source.IsDead)
         {
             return false;
         }
@@ -525,7 +557,12 @@ public class BattleController : MonoBehaviour
 
         source.ResetBlock();
 
-        bool success = EnemyActionExecutor.Execute(intent, source, target);
+        bool success = await EnemyActionExecutor.Execute(intent, source, target, ctk);
+
+        if (ctk.IsCancellationRequested || State != BattleState.EnemyTurn || enemy == null)
+        {
+            return false;
+        }
 
         SyncEnemyState(enemy);
 
