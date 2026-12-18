@@ -92,7 +92,7 @@ public class DiceTrayUI : MonoBehaviour
             Dice dice = rolledDice[i];
             DiceView view = Instantiate(_diceViewPrefab, _diceContainer);
             view.Initialize(dice, _rootCanvas, HandleDropOnSlot);
-
+            view.PlayRollAnimation(i * 0.06f);
             _spawnedViews.Add(dice.GetId(), view);
         }
     }

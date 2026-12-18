@@ -4,6 +4,12 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using DG.Tweening;
+
+
 // 주사위 1개의 눈금 표시와 드래그 앤 드롭을 담당하는 UI 컴포넌트
 [RequireComponent(typeof(CanvasGroup))]
 public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
@@ -28,6 +34,22 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     private Vector2 _originAnchoredPosition;
     private bool _isDragging;
 
+    
+    // 굴림 연출 상태 및 비동기 취소 토큰
+    private bool _isRolling;
+    private CancellationTokenSource _animCts;
+    private const float RollDuration = 0.32f;
+    private const float ShuffleInterval = 0.05f;
+    
+
+
+
+    private const float DragScale = 1.12f;
+
+    private void OnDestroy()
+    {
+        CancelAndKillAnimations();
+    }
 
 
     private void Awake()
@@ -89,7 +111,7 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     // 드래그 시작 시 원래 위치 기억 및 최상단 레이어 이동
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (_dice == null || _dice.IsConsumed())
+        if (_dice == null || _dice.IsConsumed() || _isRolling)
         {
             return;
         }
@@ -100,6 +122,11 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         }
 
         _isDragging = true;
+
+        _rectTransform.DOKill();
+
+
+
 
         // 복귀할 원래 부모, 순서, 좌표 저장
         _originParent = transform.parent;
@@ -116,7 +143,8 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         // 주사위 자신이 마우스 레이캐스트를 막지 않도록 꺼둠 (밑의 슬롯 감지를 위해 필수)
         _canvasGroup.blocksRaycasts = false;
 
-        // 잡는 즉시 커서 위치로 자연스럽게 이동
+        // 탁자에서 집어 드는 느낌으로 살짝 확대 후 커서 위치로 이동
+        _rectTransform.DOScale(DragScale, 0.1f).SetEase(Ease.OutQuad);
         MoveToPointer(eventData);
     }
 
@@ -175,6 +203,7 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         int slotId;
         bool hasTarget = TryFindDropSlotId(eventData, out slotId);
 
+
         if (hasTarget && _onDropOnSlot != null && _dice != null)
         {
             bool succeeded = _onDropOnSlot.Invoke(_dice.GetId(), slotId);
@@ -183,6 +212,9 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
                 // 스킬 발동 성공: DiceManager.ConsumeDice -> OnDiceConsumed로 UI가 제거됨
                 return;
             }
+
+            PlayRejectAndReturnAsync().Forget();
+            return;
         }
 
         // 빈 공간 드롭 또는 스킬 발동 실패 시 원래 자리로 반환
@@ -229,6 +261,10 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     // 드래그 시작 전의 원래 부모와 위치로 되돌림
     public void ReturnToOrigin()
     {
+        _rectTransform.DOKill();
+        _rectTransform.localScale = Vector3.one;
+        _rectTransform.localRotation = Quaternion.identity;
+
         if (_originParent != null)
         {
             transform.SetParent(_originParent, false);
@@ -243,6 +279,134 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         else
         {
             _rectTransform.anchoredPosition = _originAnchoredPosition;
+        }
+    }
+
+    // 굴림 연출 시작
+    public void PlayRollAnimation(float delaySeconds)
+    {
+        PlayRollAnimationAsync(delaySeconds).Forget();
+    }
+
+    private async UniTaskVoid PlayRollAnimationAsync(float delaySeconds)
+    {
+        if (_animCts != null)
+        {
+            _animCts.Cancel();
+            _animCts.Dispose();
+        }
+
+        _animCts = new CancellationTokenSource();
+        CancellationToken token = _animCts.Token;
+
+        _isRolling = true;
+
+        // 시작 상태 세팅 : 작고 투명하며 기울어진 상태
+        _rectTransform.DOKill();
+        _rectTransform.localScale = Vector3.one * 0.25f;
+        _rectTransform.localRotation = Quaternion.Euler(0f, 0f, -180f);
+        _canvasGroup.alpha = 0f;
+
+
+        // 주사위 순서별 시차 대기 (0초 / 0.06초 / 0.12초)
+        if (delaySeconds > 0f)
+        {
+            bool canceled = await UniTask.Delay(TimeSpan.FromSeconds(delaySeconds), cancellationToken: token).SuppressCancellationThrow();
+
+            if (canceled)
+            {
+                return;
+            }
+        }
+
+        // 등장 페이드 + 탄성 확대 + 360도 회전 (DOTween)
+        _canvasGroup.DOFade(1f, 0.12f);
+        _rectTransform.DOScale(Vector3.one, RollDuration).SetEase(Ease.OutBack);
+        _rectTransform.DORotate(new Vector3(0f, 0f, -360f), RollDuration, RotateMode.FastBeyond360).SetEase(Ease.OutCubic);
+
+        // 굴러가는 동안 0.05초마다 눈금 셔플 (UniTask)
+        IReadOnlyList<int> faces = null;
+        if (_dice != null)
+        {
+            faces = _dice.GetFaces();
+        }
+
+        float elapsed = 0f;
+        while (elapsed < RollDuration)
+        {
+            if (_faceText != null && faces != null && faces.Count > 0)
+            {
+                int randomIndex = UnityEngine.Random.Range(0, faces.Count);
+                _faceText.text = faces[randomIndex].ToString();
+            }
+
+            bool canceled = await UniTask.Delay(TimeSpan.FromSeconds(ShuffleInterval), cancellationToken: token).SuppressCancellationThrow();
+            if (canceled)
+            {
+                return;
+            }
+
+            elapsed += ShuffleInterval;
+        }
+
+        // 착지 완료: 실제 눈금으로 고정 + 톡 튀는 펀치
+        _rectTransform.localRotation = Quaternion.identity;
+        _rectTransform.localScale = Vector3.one;
+        RefreshUI();
+        _rectTransform.DOPunchScale(new Vector3(0.16f, 0.16f, 0f), 0.16f, 5, 0.7f);
+
+        _isRolling = false;
+
+    }
+
+
+    private async UniTaskVoid PlayRejectAndReturnAsync()
+    {
+        if (_animCts != null)
+        {
+            _animCts.Cancel();
+            _animCts.Dispose();
+        }
+        _animCts = new CancellationTokenSource();
+        CancellationToken token = _animCts.Token;
+
+        // 떨리는 0.18초 동안 다시 집지 못하게 잠시 막기
+        _canvasGroup.blocksRaycasts = false;
+
+        _rectTransform.DOKill();
+        _rectTransform.DOScale(Vector3.one, 0.1f);
+        // 0.18초 동안 가로(X)로만 18픽셀 강도, 진동수 20으로 좌우 흔들림
+        _rectTransform.DOShakeAnchorPos(0.18f, new Vector2(18f, 0f), 20, 0f, false, true);
+
+        bool canceled = await UniTask.Delay(TimeSpan.FromSeconds(0.18f), cancellationToken: token).SuppressCancellationThrow();
+        if (canceled)
+        {
+            return;
+        }
+
+        _canvasGroup.blocksRaycasts = true;
+        ReturnToOrigin();
+    }
+
+
+
+    private void CancelAndKillAnimations()
+    {
+        if (_animCts != null)
+        {
+            _animCts.Cancel();
+            _animCts.Dispose();
+            _animCts = null;
+        }
+
+        if (_rectTransform != null)
+        {
+            _rectTransform.DOKill();
+        }
+
+        if (_canvasGroup != null)
+        {
+            _canvasGroup.DOKill();
         }
     }
 }
