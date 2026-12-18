@@ -48,14 +48,6 @@ public class BattleController : MonoBehaviour
             return;
         }
 
-        CharacterData characterData = setup.Player;
-
-        if (characterData.maxHp <= 0 || characterData.startingSkills == null)
-        {
-            Debug.LogError("유효하지 않은 캐릭터 데이터");
-            return;
-        }
-
         EnemyUnitState enemyState = enemyController.GetUnitData();
 
         if (enemyState.maxHp <= 0 || enemyState.nowHp <= 0)
@@ -70,10 +62,36 @@ public class BattleController : MonoBehaviour
             return;
         }
 
-        BattleUnit player = new BattleUnit(0, characterData.maxHp);
-        PartyMember member = new PartyMember(characterData, 0);
+        InitializeBattleFromCharacters(new[] { setup.Player }, new[] { enemyController });
+    }
 
-        InitializeBattle(new[] { (player, member) }, new[] { enemyController });
+    private void InitializeBattleFromCharacters(IReadOnlyList<CharacterData> characters, IReadOnlyList<EnemyController> enemyControllers)
+    {
+        if (characters == null || characters.Count == 0)
+        {
+            Debug.LogError("유효하지 않은 아군 구성");
+            return;
+        }
+
+        List<(BattleUnit Unit, PartyMember Member)> players = new();
+
+        for (int i = 0; i < characters.Count; i++)
+        {
+            CharacterData characterData = characters[i];
+
+            if (characterData == null || characterData.maxHp <= 0 || characterData.startingSkills == null)
+            {
+                Debug.LogError("유효하지 않은 캐릭터 데이터");
+                return;
+            }
+
+            BattleUnit player = new BattleUnit(i, characterData.maxHp);
+            PartyMember member = new PartyMember(characterData, i);
+
+            players.Add((player, member));
+        }
+
+        InitializeBattle(players, enemyControllers);
     }
 
     private void InitializeBattle(IReadOnlyList<(BattleUnit Unit, PartyMember Member)> players, IReadOnlyList<EnemyController> enemyControllers)
@@ -292,6 +310,53 @@ public class BattleController : MonoBehaviour
         }
 
         return target;
+    }
+
+    private BattleUnit GetLivingPlayerById(int unitId)
+    {
+        foreach (var player in playerParty)
+        {
+            if (player.Unit.Id != unitId || player.Unit.IsDead)
+            {
+                continue;
+            }
+
+            return player.Unit;
+        }
+
+        return null;
+    }
+
+    private BattleUnit GetFrontLivingPlayer()
+    {
+        foreach (var player in playerParty)
+        {
+            if (player.Unit.IsDead)
+            {
+                continue;
+            }
+
+            return player.Unit;
+        }
+
+        return null;
+    }
+
+    private BattleUnit GetRearLivingPlayer()
+    {
+        for (int i = playerParty.Count - 1; i >= 0; i--)
+        {
+            BattleUnit player = playerParty[i].Unit;
+
+            if (player.IsDead)
+            {
+                continue;
+            }
+
+            return player;
+        }
+
+        return null;
     }
 
     private EnemyController GetFrontLivingEnemy()
@@ -538,16 +603,7 @@ public class BattleController : MonoBehaviour
 
         if (intent.type == EnemyActionType.Attack)
         {
-            foreach (var player in playerParty)
-            {
-                if (player.Unit.Id != intent.targetId || player.Unit.IsDead)
-                {
-                    continue;
-                }
-
-                target = player.Unit;
-                break;
-            }
+            target = GetLivingPlayerById(intent.targetId);
 
             if (target == null)
             {
