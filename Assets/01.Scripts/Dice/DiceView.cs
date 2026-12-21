@@ -37,6 +37,10 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     
     // 굴림 연출 상태 및 비동기 취소 토큰
     private bool _isRolling;
+   
+    private bool _isClosing;
+
+
     private CancellationTokenSource _animCts;
     private const float RollDuration = 0.32f;
     private const float ShuffleInterval = 0.05f;
@@ -111,7 +115,7 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     // 드래그 시작 시 원래 위치 기억 및 최상단 레이어 이동
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (_dice == null || _dice.IsConsumed() || _isRolling)
+        if (_dice == null || _dice.IsConsumed() || _isRolling || _isClosing)
         {
             return;
         }
@@ -261,6 +265,10 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     // 드래그 시작 전의 원래 부모와 위치로 되돌림
     public void ReturnToOrigin()
     {
+        if (_isClosing) 
+        {
+            return;
+        }
         _rectTransform.DOKill();
         _rectTransform.localScale = Vector3.one;
         _rectTransform.localRotation = Quaternion.identity;
@@ -388,7 +396,93 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         ReturnToOrigin();
     }
 
+    // 눈금 증감 또는 리롤 시 숫자를 갱신하고 톡 튀어오르는 강조 연출
+    public void PlayFaceChangedAnimation()
+    {
+        if (_isClosing || _rectTransform == null)
+        {
+            return;
+        }
 
+        RefreshUI();
+        _rectTransform.DOKill();
+        _rectTransform.localScale = Vector3.one;
+        _rectTransform.DOPunchScale(new Vector3(0.22f, 0.22f, 0f), 0.2f, 6, 0.8f);
+    }
+
+    // 스킬 발동 성공으로 소모될 때 축소·페이드아웃 후 파괴
+    public void PlayConsumeAndDestroy()
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        _isClosing = true;
+        _isDragging = false;
+        _canvasGroup.blocksRaycasts = false;
+        CancelAndKillAnimations();
+
+        PlayConsumeAndDestroyAsync().Forget();
+    }
+
+    private async UniTaskVoid PlayConsumeAndDestroyAsync()
+    {
+        _animCts = new CancellationTokenSource();
+        CancellationToken token = _animCts.Token;
+
+        _rectTransform.DOScale(Vector3.zero, 0.15f).SetEase(Ease.InBack);
+        _canvasGroup.DOFade(0f, 0.15f);
+
+        bool canceled = await UniTask.Delay(TimeSpan.FromSeconds(0.16f), cancellationToken: token).SuppressCancellationThrow();
+        if (canceled)
+        {
+            return;
+        }
+
+        Destroy(gameObject);
+    }
+
+    // 턴 종료로 남은 주사위가 정리될 때 아래로 내려가며 페이드아웃 후 파괴
+    public void PlayClearAndDestroy()
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        _isClosing = true;
+        _isDragging = false;
+        _canvasGroup.blocksRaycasts = false;
+        CancelAndKillAnimations();
+
+        // 다음 턴 주사위와 HorizontalLayoutGroup에서 겹치지 않게 캔버스 최상단으로 분리
+        if (_rootCanvas != null && transform.parent != _rootCanvas.transform)
+        {
+            transform.SetParent(_rootCanvas.transform, true);
+        }
+
+        PlayClearAndDestroyAsync().Forget();
+    }
+
+    private async UniTaskVoid PlayClearAndDestroyAsync()
+    {
+        _animCts = new CancellationTokenSource();
+        CancellationToken token = _animCts.Token;
+
+        Vector2 targetPos = _rectTransform.anchoredPosition + new Vector2(0f, -40f);
+        _rectTransform.DOAnchorPos(targetPos, 0.15f).SetEase(Ease.InQuad);
+        _rectTransform.DOScale(Vector3.one * 0.85f, 0.15f);
+        _canvasGroup.DOFade(0f, 0.15f);
+
+        bool canceled = await UniTask.Delay(TimeSpan.FromSeconds(0.16f), cancellationToken: token).SuppressCancellationThrow();
+        if (canceled)
+        {
+            return;
+        }
+
+        Destroy(gameObject);
+    }
 
     private void CancelAndKillAnimations()
     {
