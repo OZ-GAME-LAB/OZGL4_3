@@ -30,17 +30,20 @@ namespace OZGL.Progression
                 return;
 
             if (Setup != null && Setup.RunPlayer != null)
+            {
                 Setup.RunPlayer.SetCurrentHp(result == global::BattleResult.Defeat ? 0 : remainingPlayerHp);
+                Setup.Run.FinishBattle(result);
+            }
 
             Result = result;
-            StartCoroutine(ReturnToPartySetupAfterResult());
+            StartCoroutine(ReturnAfterResult());
             BattleEnded?.Invoke(result);
         }
 
-        private IEnumerator ReturnToPartySetupAfterResult()
+        private IEnumerator ReturnAfterResult()
         {
             yield return new WaitForSecondsRealtime(ResultDisplaySeconds);
-            GameFlowController.ReturnToPartySetup();
+            GameFlowController.ReturnFromBattle();
         }
 
         internal static void Prepare(BattleSetup setup)

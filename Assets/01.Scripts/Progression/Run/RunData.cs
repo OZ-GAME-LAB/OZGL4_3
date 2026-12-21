@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 
 namespace OZGL.Progression
 {
@@ -11,6 +12,8 @@ namespace OZGL.Progression
 
         public IReadOnlyList<RunPartyMember> PartyMembers { get; }
         public int CurrentStage { get; private set; } = 1;
+        public StageData Stage { get; private set; }
+        public global::BattleResult? StageResult { get; private set; }
         public int? CurrentNodeId { get; private set; }
         public IReadOnlyList<int> ClearedNodeIds { get; }
         public int Gold { get; private set; }
@@ -38,14 +41,69 @@ namespace OZGL.Progression
                 return;
 
             CurrentStage = stage;
+            Stage = null;
+            StageResult = null;
             CurrentNodeId = null;
             clearedNodeIds.Clear();
+        }
+
+        public void BeginStage(StageData stage)
+        {
+            if (stage == null)
+                throw new ArgumentNullException(nameof(stage));
+            if (stage.GetLaunchError() is string error)
+                throw new ArgumentException(error, nameof(stage));
+
+            EnterStage(stage.StageId);
+            Stage = stage;
+            StageResult = null;
+            clearedNodeIds.Clear();
+            CurrentNodeId = stage.StartNodeId;
+            TryClearCurrentNode();
+        }
+
+        public bool CanEnterBattle(int nodeId)
+        {
+            if (Stage == null || StageResult.HasValue || CurrentNodeId is not int current ||
+                !clearedNodeIds.Contains(current) || clearedNodeIds.Contains(nodeId))
+                return false;
+
+            var node = Stage.GetNode(nodeId);
+            return node != null && node.IsBattle && node.Encounter != null &&
+                   Stage.GetNode(current)?.NextNodeIds.Contains(nodeId) == true;
+        }
+
+        public bool TryEnterBattle(int nodeId)
+        {
+            if (!CanEnterBattle(nodeId))
+                return false;
+
+            CurrentNodeId = nodeId;
+            return true;
+        }
+
+        public void FinishBattle(global::BattleResult result)
+        {
+            if (Stage == null || StageResult.HasValue || CurrentNodeId is not int id || clearedNodeIds.Contains(id))
+                return;
+
+            if (result == global::BattleResult.Defeat)
+            {
+                StageResult = result;
+                return;
+            }
+
+            TryClearCurrentNode();
+            if (Stage.GetNode(id).Type == NodeType.Boss)
+                StageResult = result;
         }
 
         public void EnterNode(int nodeId)
         {
             if (nodeId < 0)
                 throw new ArgumentOutOfRangeException(nameof(nodeId));
+            if (Stage != null && !CanEnterBattle(nodeId))
+                throw new InvalidOperationException("현재 위치에서 진입할 수 없는 노드입니다.");
 
             CurrentNodeId = nodeId;
         }

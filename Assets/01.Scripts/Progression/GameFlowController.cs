@@ -22,8 +22,11 @@ namespace OZGL.Progression
         [SerializeField] private CharacterData[] availableCharacters = System.Array.Empty<CharacterData>();
         [SerializeField] private RectTransform characterList;
         [SerializeField] private PartyCharacterButton characterButtonPrefab;
+        [SerializeField] private StageSelectPanel stageSelectPanel;
+        [SerializeField] private NodeMapPanel nodeMapPanel;
+        [SerializeField] private RunResultPanel runResultPanel;
 
-        private static bool openPartySetupOnStart;
+        private static bool returningFromBattle;
         private static CharacterData selectedCharacter;
         private readonly List<PartyCharacterButton> characterButtons = new();
         private bool isLoadingBattle;
@@ -37,14 +40,13 @@ namespace OZGL.Progression
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
         {
-            openPartySetupOnStart = false;
+            returningFromBattle = false;
             selectedCharacter = null;
         }
 
-        internal static void ReturnToPartySetup()
+        internal static void ReturnFromBattle()
         {
-            RunManager.EndRun();
-            openPartySetupOnStart = true;
+            returningFromBattle = true;
             SceneManager.LoadSceneAsync(MainSceneName);
         }
 
@@ -54,37 +56,69 @@ namespace OZGL.Progression
                 Debug.LogError(error, this);
 
             BuildCharacterButtons();
+            stageSelectPanel.Initialize(StartRun, ShowPartySetup);
 
-            if (openPartySetupOnStart)
+            if (returningFromBattle)
             {
-                openPartySetupOnStart = false;
-                ShowPartySetup();
+                returningFromBattle = false;
+                var run = RunManager.Current;
+                if (run?.Stage == null)
+                {
+                    // 에디터에서 DevBattle을 직접 실행한 경우
+                    ShowPartySetup();
+                }
+                else if (run.StageResult.HasValue)
+                {
+                    ShowPanel(runResultPanel.gameObject);
+                    runResultPanel.Show(run, ShowPartySetup);
+                    RunManager.EndRun();
+                }
+                else
+                {
+                    ShowMap(run);
+                }
                 return;
             }
 
             ShowTitle();
         }
 
+        private void ShowPanel(GameObject panel)
+        {
+            titlePanel.SetActive(panel == titlePanel);
+            partySetupPanel.SetActive(panel == partySetupPanel);
+            stageSelectPanel.gameObject.SetActive(panel == stageSelectPanel.gameObject);
+            nodeMapPanel.gameObject.SetActive(panel == nodeMapPanel.gameObject);
+            runResultPanel.gameObject.SetActive(panel == runResultPanel.gameObject);
+        }
+
         public void ShowTitle()
         {
-            partySetupPanel.SetActive(false);
-            titlePanel.SetActive(true);
+            ShowPanel(titlePanel);
             EventSystem.current.SetSelectedGameObject(startButton.gameObject);
         }
 
         public void ShowPartySetup()
         {
-            titlePanel.SetActive(false);
-            partySetupPanel.SetActive(true);
+            ShowPanel(partySetupPanel);
             RefreshPartySetup();
 
             var firstButton = characterButtons.Count > 0 ? characterButtons[0].Button : backButton;
             EventSystem.current.SetSelectedGameObject((CanDepart ? departButton : firstButton).gameObject);
         }
 
-        public void StartBattle()
+        public void ShowStageSelect()
         {
-            if (isLoadingBattle || !CanDepart)
+            if (!partySetupPanel.activeSelf || !CanDepart)
+                return;
+
+            ShowPanel(stageSelectPanel.gameObject);
+            stageSelectPanel.Show();
+        }
+
+        private void StartRun(StageData stage)
+        {
+            if (!stageSelectPanel.gameObject.activeSelf || !CanDepart || RunManager.Current != null)
                 return;
 
             if (selectedCharacter.maxHp <= 0 || selectedCharacter.startingSkills == null)
@@ -93,15 +127,34 @@ namespace OZGL.Progression
                 return;
             }
 
+            var run = RunManager.StartRun(selectedCharacter);
+            run.BeginStage(stage);
+            ShowMap(run);
+        }
+
+        private void ShowMap(RunData run)
+        {
+            ShowPanel(nodeMapPanel.gameObject);
+            nodeMapPanel.Show(run, StartBattle);
+        }
+
+        private void StartBattle(int nodeId)
+        {
+            var run = RunManager.Current;
+            if (isLoadingBattle || run == null || !nodeMapPanel.gameObject.activeSelf)
+                return;
+
             if (!Application.CanStreamedLevelBeLoaded(BattleSceneName))
             {
                 Debug.LogError($"빌드 씬 목록에 {BattleSceneName} 씬을 등록하세요.", this);
                 return;
             }
 
+            if (!run.TryEnterBattle(nodeId))
+                return;
+
             isLoadingBattle = true;
-            departButton.interactable = false;
-            var run = RunManager.StartRun(selectedCharacter);
+            nodeMapPanel.LockInput();
             BattleEntryPoint.Prepare(battleSetup.ForRun(run));
             SceneManager.LoadSceneAsync(BattleSceneName);
         }
@@ -138,7 +191,7 @@ namespace OZGL.Progression
 
         private void TogglePartyMember(CharacterData character)
         {
-            if (isLoadingBattle)
+            if (isLoadingBattle || !partySetupPanel.activeSelf)
                 return;
 
             selectedCharacter = selectedCharacter == character ? null : character;

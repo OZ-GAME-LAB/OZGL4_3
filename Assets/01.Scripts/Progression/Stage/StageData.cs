@@ -26,6 +26,27 @@ namespace OZGL.Progression
             return nodes?.Find(node => node != null && node.NodeId == nodeId);
         }
 
+        // 편집 중인 맵의 유효성과 현재 버전에서 실제로 진행할 수 있는지 구분한다.
+        public string GetLaunchError()
+        {
+            var error = GetValidationError();
+            if (error != null)
+                return error;
+
+            foreach (var node in nodes)
+            {
+                if (node.Type == NodeType.Start)
+                    continue;
+                if (!node.IsBattle)
+                    return "아직 지원하지 않는 노드가 있습니다.";
+                var enemies = node.Encounter.enemySpawnDatas;
+                if (enemies == null || enemies.Count == 0 || enemies.Exists(entry => entry.prefab == null))
+                    return $"노드 {node.NodeId}의 몬스터 구성을 확인하세요.";
+            }
+
+            return null;
+        }
+
         // 모든 분기가 보스로 끝나는 고정형 맵을 검사한다.
         public string GetValidationError()
         {
