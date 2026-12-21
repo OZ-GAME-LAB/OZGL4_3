@@ -11,35 +11,67 @@ public class EnemyCombat
     private int currentActionId = 1;
     private bool hasIssuedIntent;
 
+    private List<EnemyPhaseData> phases;
+    private int nextPhaseIndex;
+    private bool isStunned;
+
+    private EnemyActionType issuedActionType;
+
     public EnemyCombat(EnemyStats stats)
     {
         this.stats = stats;
     }
 
-    public void ResetActionCycle(List<EnemyIntent> actions)
+    public void ResetActionCycle(List<EnemyIntent> actions, List<EnemyPhaseData> phaseData = null)
     {
-        actionQueue.Clear();
-
-        if (actions != null)
-        {
-            foreach (EnemyIntent action in actions)
-                actionQueue.Enqueue(action);
-        }
+        phases = phaseData;
+        nextPhaseIndex = 0;
+        isStunned = false;
+              
 
         TurnNumber = 1;
 
+        ReplaceActionQueue(actions);
+        InvalidateIntent();
+    }
+
+    private void ReplaceActionQueue(List<EnemyIntent> actions)
+    {
+        actionQueue.Clear();
+
+        if (actions == null)
+            return;
+
+        foreach(EnemyIntent action in actions)
+            actionQueue.Enqueue(action);
+    }
+
+    private void InvalidateIntent()
+    {
         currentActionId++;
         hasIssuedIntent = false;
-
-        //stats?.ResetBlock();
-        //stats?.ResetAttackBonus();
     }
 
     public bool TryGetIntent(int turnNumber, int targetId, out EnemyIntent intent)
     {
         intent = default;
 
-        if (stats == null || stats.IsDead || turnNumber < 1 || actionQueue.Count == 0)
+        if (stats == null || stats.IsDead || turnNumber < 1)
+            return false;
+
+        if (isStunned)
+        {
+            intent = new EnemyIntent(EnemyActionType.Stunned, 0, 0f);
+
+            intent.actionId = currentActionId;
+
+            issuedActionType = EnemyActionType.Stunned;
+            hasIssuedIntent = true;
+
+            return true;
+        }
+
+        if (actionQueue.Count == 0)
             return false;
 
         EnemyIntent nextIntent = actionQueue.Peek();
@@ -74,40 +106,84 @@ public class EnemyCombat
         nextIntent.actionId = currentActionId;
 
         intent = nextIntent;
+
+        issuedActionType = nextIntent.type;
         hasIssuedIntent = true;
+
         return true;
     }
-
-    //public EnemyIntent GetIntent(int turnNumber, int targetId)
-    //{
-    //    //if (stats == null || stats.IsDead || turnNumber < 1 || actionQueue.Count == 0)
-    //    //    return default;
-
-    //    //EnemyIntent intent = actionQueue.Peek();
-    //    //intent.targetId = targetId;
-
-    //    //if (intent.type == EnemyActionType.Attack)
-    //    //    intent.value += stats.AttackBonus;
-
-    //    //return intent;
-
-    //    TryGetIntent(turnNumber, targetId, out EnemyIntent intent);
-    //    return intent;
-    //}
 
     public bool CompleteAction(int actionId)
     {
         if (!hasIssuedIntent || actionId != currentActionId)
             return false;
 
-        if(actionQueue.Count == 0) 
-            return false;
+        if (issuedActionType == EnemyActionType.Stunned)
+        {
+            if (!isStunned)
+                return false;
 
-        actionQueue.Enqueue(actionQueue.Dequeue());
+            isStunned = false;
+        }
+        else
+        {
+            if (actionQueue.Count == 0)
+                return false;
+            
+            actionQueue.Enqueue(actionQueue.Dequeue());
+        }
+
         TurnNumber++;
-        currentActionId++;
-        hasIssuedIntent = false;
+        InvalidateIntent();
 
         return true;
+    }
+
+    public bool ApplyStun()
+    {
+        if (stats == null || stats.IsDead || isStunned)
+            return false;
+
+        isStunned = true;
+        InvalidateIntent();
+
+        return true;
+    }
+
+    public bool TryChangePhase()
+    {
+        if (stats == null || stats.IsDead || phases == null)
+            return false;
+
+        bool changed = false;
+        float hpRatio = (float)stats.NowHp / stats.MaxHp;
+
+        // 체력 비율을 계산에 페이즈 변경
+        while (nextPhaseIndex < phases.Count)
+        {
+            EnemyPhaseData phase = phases[nextPhaseIndex];
+
+            if (phase == null)
+                break;
+
+            if (hpRatio > phase.hpThreshold)
+                break;
+
+            if (phase.pattern == null || phase.pattern.actions == null || phase.pattern.actions.Count == 0)
+                break;
+
+            ReplaceActionQueue(phase.pattern.actions);
+
+            if (phase.stunOnTransition)
+                isStunned = true;
+
+            nextPhaseIndex++;
+            changed = true;
+        }
+
+        if (changed)
+            InvalidateIntent();
+
+        return changed;
     }
 }

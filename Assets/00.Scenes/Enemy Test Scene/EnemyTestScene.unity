@@ -615,8 +615,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Sample text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -640,8 +640,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 5
-  m_fontSizeBase: 5
+  m_fontSize: 3.5
+  m_fontSizeBase: 3.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -713,7 +713,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 2180264, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1008,8 +1008,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1019186309}
-        m_TargetAssemblyTypeName: BattleController, Assembly-CSharp
+      - m_Target: {fileID: 1019186311}
+        m_TargetAssemblyTypeName: EnemyTesting.EnemyBattleIntegrationTest, Assembly-CSharp
         m_MethodName: EndPlayerTurn
         m_Mode: 0
         m_Arguments:
@@ -1383,6 +1383,7 @@ MonoBehaviour:
   playerHealth: {fileID: 657009135}
   healthFont: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
   statusText: {fileID: 1031726822}
+  diceTray: {fileID: 735581494}
 --- !u!4 &1019186312
 Transform:
   m_ObjectHideFlags: 0
@@ -1575,8 +1576,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Sample text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1600,8 +1601,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 5
-  m_fontSizeBase: 5
+  m_fontSize: 3.5
+  m_fontSizeBase: 3.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1673,7 +1674,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: 2180264, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1762,7 +1763,8 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 1301049288}
-  healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
+  phasePatternData: {fileID: 11400000, guid: ef1ba15d9eae13d4dbbd806fc6bf2871, type: 2}
+  healthFont: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
 --- !u!4 &1301049290
 Transform:
   m_ObjectHideFlags: 0
@@ -1772,7 +1774,7 @@ Transform:
   m_GameObject: {fileID: 1301049287}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.86, y: 2.6599998, z: 0}
+  m_LocalPosition: {x: 4.5, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1826,7 +1828,8 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 1628183262}
-  healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
+  phasePatternData: {fileID: 0}
+  healthFont: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
 --- !u!4 &1628183264
 Transform:
   m_ObjectHideFlags: 0
@@ -1836,7 +1839,7 @@ Transform:
   m_GameObject: {fileID: 1628183261}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.86, y: -2.94, z: 0}
+  m_LocalPosition: {x: 4.5, y: -2.4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2348,7 +2351,7 @@ MonoBehaviour:
   targetMaxHp: 100
   targetId: 0
   player: {fileID: 657009134}
-  healthFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  healthFont: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
   enemies:
   - {fileID: 772502915}
   - {fileID: 1301049289}
@@ -2557,6 +2560,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Enemy Spawner
       objectReference: {fileID: 0}
+    - target: {fileID: 5018484085665121006, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2578,13 +2585,21 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4147700393506667819, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
+      propertyPath: m_fontSize
+      value: 3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4147700393506667819, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 3.5
+      objectReference: {fileID: 0}
     - target: {fileID: 8567574823441387847, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 4.86
+      value: 4.5
       objectReference: {fileID: 0}
     - target: {fileID: 8567574823441387847, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.14
+      value: 2.4
       objectReference: {fileID: 0}
     - target: {fileID: 8567574823441387847, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2625,7 +2640,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3890240460186279683, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: fcb9eb3251198bc44ba98478b60cde58, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
