@@ -13,12 +13,6 @@ public class BattleController : MonoBehaviour
     [SerializeField] private DiceTrayUI diceTrayUI;
     [SerializeField] private PartyPanelView skillPanel;
 
-#if UNITY_EDITOR
-    [SerializeField] private EnemySpawner devEnemySpawner;
-    [SerializeField] private EnemyEncounterData devEncounter;
-    [SerializeField] private CharacterData devSecondPlayer;
-#endif
-
     private readonly List<(BattleUnit Unit, PartyMember Member)> playerParty = new();
     private readonly List<EnemyController> enemies = new();
     private readonly Dictionary<EnemyController, BattleUnit> enemyUnits = new();
@@ -51,22 +45,6 @@ public class BattleController : MonoBehaviour
         {
             return;
         }
-
-#if UNITY_EDITOR
-        if (gameObject.scene.name == "DevMultiBattle")
-        {
-            if (setup == null || setup.Player == null)
-            {
-                Debug.LogError("BattleEntryPoint의 Editor Test Setup을 확인하세요.");
-                return;
-            }
-
-            CharacterData[] characters = devSecondPlayer == null ? new[] { setup.Player } : new[] { setup.Player, devSecondPlayer };
-
-            InitializeBattleFromEncounter(characters, devEnemySpawner, devEncounter);
-            return;
-        }
-#endif
 
         if (setup == null || !setup.IsConfigured || enemyController == null || diceManager == null || diceTrayUI == null)
         {
@@ -894,24 +872,6 @@ public class BattleController : MonoBehaviour
             battleEntryPoint.ReportResult(result);
         }
     }
-
-#if UNITY_EDITOR
-    [ContextMenu("Test Stun Front Enemy")]
-    private void TestStunFrontEnemy()
-    {
-        if (!Application.isPlaying || gameObject.scene.name != "DevMultiBattle" || State != BattleState.PlayerTurn || isResolvingSkill || currentPlayerIndex < 0)
-        {
-            return;
-        }
-
-        EnemyController enemy = GetFrontLivingEnemy();
-
-        if (enemy != null)
-        {
-            enemy.ApplyStun();
-        }
-    }
-#endif
 
 #if UNITY_EDITOR
     private void OnGUI()
