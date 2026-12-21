@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 13807707}
   - component: {fileID: 13807706}
   - component: {fileID: 13807705}
+  - component: {fileID: 13807709}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -225,6 +226,24 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &13807709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 13807704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88b9fdd828d018742998017fb29fc336, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartyPanelView
+  nameText: {fileID: 0}
+  hpText: {fileID: 0}
+  slotViews:
+  - {fileID: 1517298978}
+  - {fileID: 876870399}
+  - {fileID: 255486554}
 --- !u!1 &92730998
 GameObject:
   m_ObjectHideFlags: 0
@@ -872,7 +891,7 @@ GameObject:
   - component: {fileID: 255486550}
   - component: {fileID: 255486553}
   - component: {fileID: 255486552}
-  - component: {fileID: 255486551}
+  - component: {fileID: 255486554}
   m_Layer: 0
   m_Name: DummySkillSlot_2
   m_TagString: Untagged
@@ -900,22 +919,6 @@ RectTransform:
   m_AnchoredPosition: {x: 360, y: -260}
   m_SizeDelta: {x: 200, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &255486551
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 255486549}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3ed98fa92d6d7144b94c54ccec31a94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DummySkillSlot
-  _slotId: 2
-  _condition: 0
-  _backgroundImage: {fileID: 255486552}
-  _labelText: {fileID: 92731000}
 --- !u!114 &255486552
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -954,6 +957,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 255486549}
   m_CullTransparentMesh: 1
+--- !u!114 &255486554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 255486549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3bd7cd64d78e7646a5bbce2086137da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSlotView
+  skillNameText: {fileID: 92731000}
+  conditionText: {fileID: 0}
+  usedMark: {fileID: 0}
 --- !u!1 &357823045
 GameObject:
   m_ObjectHideFlags: 0
@@ -987,7 +1005,9 @@ MonoBehaviour:
   enemyController: {fileID: 1104987947}
   diceManager: {fileID: 128092975}
   diceTrayUI: {fileID: 657427632}
-  testEnemyController: {fileID: 1159432952}
+  skillPanel: {fileID: 13807709}
+  devSecondPlayer: {fileID: 11400000, guid: e811163dc17d05742893f7d2d60a9651, type: 2}
+  devSecondEnemy: {fileID: 1159432952}
 --- !u!4 &357823047
 Transform:
   m_ObjectHideFlags: 0
@@ -1235,7 +1255,7 @@ GameObject:
   - component: {fileID: 876870395}
   - component: {fileID: 876870398}
   - component: {fileID: 876870397}
-  - component: {fileID: 876870396}
+  - component: {fileID: 876870399}
   m_Layer: 0
   m_Name: DummySkillSlot_1
   m_TagString: Untagged
@@ -1263,22 +1283,6 @@ RectTransform:
   m_AnchoredPosition: {x: 120, y: -260}
   m_SizeDelta: {x: 200, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &876870396
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 876870394}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3ed98fa92d6d7144b94c54ccec31a94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DummySkillSlot
-  _slotId: 1
-  _condition: 0
-  _backgroundImage: {fileID: 876870397}
-  _labelText: {fileID: 1986095231}
 --- !u!114 &876870397
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1317,6 +1321,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 876870394}
   m_CullTransparentMesh: 1
+--- !u!114 &876870399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 876870394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3bd7cd64d78e7646a5bbce2086137da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSlotView
+  skillNameText: {fileID: 1986095231}
+  conditionText: {fileID: 0}
+  usedMark: {fileID: 0}
 --- !u!1 &1104987945
 GameObject:
   m_ObjectHideFlags: 0
@@ -1797,7 +1816,7 @@ GameObject:
   - component: {fileID: 1517298974}
   - component: {fileID: 1517298977}
   - component: {fileID: 1517298976}
-  - component: {fileID: 1517298975}
+  - component: {fileID: 1517298978}
   m_Layer: 0
   m_Name: DummySkillSlot_0
   m_TagString: Untagged
@@ -1825,22 +1844,6 @@ RectTransform:
   m_AnchoredPosition: {x: -120, y: -260}
   m_SizeDelta: {x: 200, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1517298975
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1517298973}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3ed98fa92d6d7144b94c54ccec31a94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DummySkillSlot
-  _slotId: 0
-  _condition: 0
-  _backgroundImage: {fileID: 1517298976}
-  _labelText: {fileID: 105156420}
 --- !u!114 &1517298976
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1879,6 +1882,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1517298973}
   m_CullTransparentMesh: 1
+--- !u!114 &1517298978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517298973}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3bd7cd64d78e7646a5bbce2086137da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSlotView
+  skillNameText: {fileID: 105156420}
+  conditionText: {fileID: 0}
+  usedMark: {fileID: 0}
 --- !u!1 &1583081701
 GameObject:
   m_ObjectHideFlags: 0
