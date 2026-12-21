@@ -39,6 +39,10 @@ public class EnemyIntentView : MonoBehaviour
                 label.SetText("공격력 증가 {0}", intent.value);
                 break;
 
+            case EnemyActionType.Stunned:
+                label.SetText("기절");
+                break;
+
             default:
                 Clear();
                 break;
