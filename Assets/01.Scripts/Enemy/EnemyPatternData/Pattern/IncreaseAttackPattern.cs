@@ -1,14 +1,19 @@
-using System;
+using Cysharp.Threading.Tasks;
+using System.Threading;
 
 public class IncreaseAttackPattern : EnemyActionPattern
 {
-    public override bool Execute(EnemyIntent intent, BattleUnit source, BattleUnit target)
+    public override UniTask<bool> Execute(EnemyIntent intent, BattleUnit source, BattleUnit target, CancellationToken ctk)
     {
         if (source == null || source.IsDead)
-            return false;
+            return UniTask.FromResult(false);
+
+        if (ctk.IsCancellationRequested)
+            return UniTask.FromResult(false);
 
         // 공격 강화
         source.AddAttackBonus(intent.value);
-        return true;
+
+        return UniTask.FromResult(true);
     }
 }

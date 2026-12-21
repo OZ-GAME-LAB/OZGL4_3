@@ -1,6 +1,6 @@
-using System;
+using Cysharp.Threading.Tasks;
+using System.Threading;
 using System.Collections.Generic;
-using UnityEngine;
 
 public static class EnemyActionExecutor
 {
@@ -11,14 +11,22 @@ public static class EnemyActionExecutor
             { EnemyActionType.Buff, new IncreaseAttackPattern() }
         };
 
-    public static bool Execute(EnemyIntent intent, BattleUnit source, BattleUnit target)
+    public static UniTask<bool> Execute(EnemyIntent intent, BattleUnit source, BattleUnit target, CancellationToken ctk)
     {
-        if (source == null || source.IsDead || intent.value < 0f)
-            return false;
+        if (source == null || source.IsDead)
+            return UniTask.FromResult(false);
+
+        if(ctk.IsCancellationRequested)
+            return UniTask.FromResult(false);
+
+        bool invalidValue = intent.value < 0f || float.IsNaN(intent.value) || float.IsInfinity(intent.value);
+
+        if(invalidValue)
+            return UniTask.FromResult(false);
 
         if (!patterns.TryGetValue(intent.type, out EnemyActionPattern pattern))
-            return false;
+            return UniTask.FromResult(false);
 
-        return pattern.Execute(intent, source, target);
+        return pattern.Execute(intent, source, target, ctk);
     }
 }
