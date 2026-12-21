@@ -14,9 +14,9 @@ public class BattleController : MonoBehaviour
     [SerializeField] private PartyPanelView skillPanel;
 
 #if UNITY_EDITOR
-    // DevMultiBattle 테스트용 추가 유닛
+    [SerializeField] private EnemySpawner devEnemySpawner;
+    [SerializeField] private EnemyEncounterData devEncounter;
     [SerializeField] private CharacterData devSecondPlayer;
-    [SerializeField] private EnemyController devSecondEnemy;
 #endif
 
     private readonly List<(BattleUnit Unit, PartyMember Member)> playerParty = new();
@@ -27,6 +27,7 @@ public class BattleController : MonoBehaviour
     private int turnNumber;
     private int currentPlayerIndex = -1;
     private bool isResolvingSkill;
+    private bool needsIntentRefresh;
     private CancellationTokenSource enemyTurnCancellation;
 
     public BattleState State { get; private set; } = BattleState.None;
@@ -51,6 +52,22 @@ public class BattleController : MonoBehaviour
             return;
         }
 
+#if UNITY_EDITOR
+        if (gameObject.scene.name == "DevMultiBattle")
+        {
+            if (setup == null || setup.Player == null)
+            {
+                Debug.LogError("BattleEntryPoint의 Editor Test Setup을 확인하세요.");
+                return;
+            }
+
+            CharacterData[] characters = devSecondPlayer == null ? new[] { setup.Player } : new[] { setup.Player, devSecondPlayer };
+
+            InitializeBattleFromEncounter(characters, devEnemySpawner, devEncounter);
+            return;
+        }
+#endif
+
         if (setup == null || !setup.IsConfigured || enemyController == null || diceManager == null || diceTrayUI == null)
         {
             Debug.LogError("전투 초기화 데이터가 연결되지 않았습니다.");
@@ -71,19 +88,58 @@ public class BattleController : MonoBehaviour
             return;
         }
 
-#if UNITY_EDITOR
-        // DevMultiBattle 테스트용 초기화
-        if (gameObject.scene.name == "DevMultiBattle")
-        {
-            CharacterData[] characters = devSecondPlayer == null ? new[] { setup.Player } : new[] { setup.Player, devSecondPlayer };
-            EnemyController[] controllers = devSecondEnemy == null ? new[] { enemyController } : new[] { enemyController, devSecondEnemy };
+        InitializeBattleFromCharacters(new[] { setup.Player }, new[] { enemyController });
+    }
 
-            InitializeBattleFromCharacters(characters, controllers);
+    private void InitializeBattleFromEncounter(IReadOnlyList<CharacterData> characters, EnemySpawner spawner, EnemyEncounterData encounter)
+    {
+        if (State != BattleState.None)
+        {
             return;
         }
-#endif
 
-        InitializeBattleFromCharacters(new[] { setup.Player }, new[] { enemyController });
+        if (spawner == null || encounter == null || diceManager == null || diceTrayUI == null)
+        {
+            Debug.LogError("전투 생성에 필요한 참조가 연결되지 않았습니다.");
+            return;
+        }
+
+        if (characters == null || characters.Count == 0)
+        {
+            Debug.LogError("유효하지 않은 아군 구성");
+            return;
+        }
+
+        List<EnemyController> spawnedEnemies = new();
+
+        if (!spawner.TrySpawn(encounter, spawnedEnemies))
+        {
+            Debug.LogError("적 생성 실패");
+            return;
+        }
+
+        // TrySpawn은 엔카운터의 등록 순서로 반환한다. 원본 데이터는 변경하지 않는다.
+        List<(int Position, EnemyController Enemy)> formation = new();
+
+        for (int i = 0; i < spawnedEnemies.Count; i++)
+        {
+            formation.Add((encounter.enemySpawnDatas[i].posIndex, spawnedEnemies[i]));
+        }
+
+        // 임시로 posIndex가 작은 적부터 전열에 배치한다.
+        formation.Sort((a, b) => a.Position.CompareTo(b.Position));
+
+        for (int i = 0; i < formation.Count; i++)
+        {
+            spawnedEnemies[i] = formation[i].Enemy;
+        }
+
+        InitializeBattleFromCharacters(characters, spawnedEnemies);
+
+        if (State == BattleState.None)
+        {
+            spawner.DespawnAll();
+        }
     }
 
     private void InitializeBattleFromCharacters(IReadOnlyList<CharacterData> characters, IReadOnlyList<EnemyController> enemyControllers)
@@ -203,6 +259,13 @@ public class BattleController : MonoBehaviour
         }
 
         enemyIntents.Clear();
+        needsIntentRefresh = false;
+
+        foreach (EnemyController enemy in enemies)
+        {
+            enemy.OnIntentRefreshRequested += HandleIntentRefreshRequested;
+            enemy.OnDeathCompleted += UnsubscribeEnemy;
+        }
 
         turnNumber = 0;
         currentPlayerIndex = -1;
@@ -213,6 +276,40 @@ public class BattleController : MonoBehaviour
         diceManager.ClearDice();
 
         StartPlayerTurn();
+
+        if (State == BattleState.Initializing)
+        {
+            UnsubscribeEnemies();
+            enemyIntents.Clear();
+            enemyUnits.Clear();
+            enemies.Clear();
+            playerParty.Clear();
+            State = BattleState.None;
+        }
+    }
+
+    private void UnsubscribeEnemy(EnemyController enemy)
+    {
+        if (enemy == null)
+        {
+            return;
+        }
+
+        enemy.OnIntentRefreshRequested -= HandleIntentRefreshRequested;
+        enemy.OnDeathCompleted -= UnsubscribeEnemy;
+    }
+
+    private void UnsubscribeEnemies()
+    {
+        foreach (EnemyController enemy in enemies)
+        {
+            UnsubscribeEnemy(enemy);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        UnsubscribeEnemies();
     }
 
     private void StartPlayerTurn()
@@ -297,15 +394,9 @@ public class BattleController : MonoBehaviour
                 return false;
             }
 
-            if (!enemy.TryGetIntent(enemy.TurnNumber, target.Id, out EnemyIntent intent))
+            if (!TryReadEnemyIntent(enemy, target.Id, out EnemyIntent intent))
             {
-                Debug.LogError("적 행동 정보 조회 실패");
-                return false;
-            }
-
-            if (!IsValidEnemyIntent(intent, target.Id))
-            {
-                Debug.LogError("유효하지 않은 적 행동 정보");
+                enemy.ClearIntent();
                 return false;
             }
 
@@ -317,7 +408,45 @@ public class BattleController : MonoBehaviour
             entry.Enemy.ShowIntent(entry.Intent);
         }
 
+        needsIntentRefresh = false;
         return true;
+    }
+
+    private bool TryReadEnemyIntent(EnemyController enemy, int targetId, out EnemyIntent intent)
+    {
+        if (!enemy.TryGetIntent(enemy.TurnNumber, targetId, out intent) || !IsValidEnemyIntent(intent, targetId))
+        {
+            Debug.LogError($"적 행동 정보 조회 실패 ({enemy.name})");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void HandleIntentRefreshRequested(EnemyController enemy)
+    {
+        if (State != BattleState.PlayerTurn || enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit) || unit.IsDead)
+        {
+            return;
+        }
+
+        BattleUnit target = GetFrontLivingPlayer();
+        int index = enemyIntents.FindIndex(entry => entry.Enemy == enemy);
+
+        if (index < 0 || target == null || !TryReadEnemyIntent(enemy, target.Id, out EnemyIntent intent))
+        {
+            if (index >= 0)
+            {
+                enemyIntents.RemoveAt(index);
+            }
+
+            enemy.ClearIntent();
+            needsIntentRefresh = true;
+            return;
+        }
+
+        enemyIntents[index] = (enemy, intent);
+        enemy.ShowIntent(intent);
     }
 
     private bool IsValidEnemyIntent(EnemyIntent intent, int targetId)
@@ -334,6 +463,7 @@ public class BattleController : MonoBehaviour
 
             case EnemyActionType.Defend:
             case EnemyActionType.Buff:
+            case EnemyActionType.Stunned:
                 return true;
 
             default:
@@ -530,6 +660,11 @@ public class BattleController : MonoBehaviour
 
         SyncEnemyState(enemy);
 
+        if (!target.IsDead && enemy != null)
+        {
+            enemy.RefreshPhase();
+        }
+
         return true;
     }
 
@@ -554,6 +689,11 @@ public class BattleController : MonoBehaviour
     public void EndPlayerTurn()
     {
         if (State != BattleState.PlayerTurn || isResolvingSkill || currentPlayerIndex < 0)
+        {
+            return;
+        }
+
+        if (needsIntentRefresh && !PrepareEnemyIntents())
         {
             return;
         }
@@ -731,6 +871,7 @@ public class BattleController : MonoBehaviour
 
         State = BattleState.Finished;
         currentPlayerIndex = -1;
+        UnsubscribeEnemies();
 
         foreach (EnemyController enemy in enemies)
         {
@@ -753,6 +894,24 @@ public class BattleController : MonoBehaviour
             battleEntryPoint.ReportResult(result);
         }
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Test Stun Front Enemy")]
+    private void TestStunFrontEnemy()
+    {
+        if (!Application.isPlaying || gameObject.scene.name != "DevMultiBattle" || State != BattleState.PlayerTurn || isResolvingSkill || currentPlayerIndex < 0)
+        {
+            return;
+        }
+
+        EnemyController enemy = GetFrontLivingEnemy();
+
+        if (enemy != null)
+        {
+            enemy.ApplyStun();
+        }
+    }
+#endif
 
 #if UNITY_EDITOR
     private void OnGUI()

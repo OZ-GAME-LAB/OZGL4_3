@@ -1006,8 +1006,9 @@ MonoBehaviour:
   diceManager: {fileID: 128092975}
   diceTrayUI: {fileID: 657427632}
   skillPanel: {fileID: 13807709}
+  devEnemySpawner: {fileID: 2128741612}
+  devEncounter: {fileID: 11400000, guid: 807906231bb848b46acd587095b61af6, type: 2}
   devSecondPlayer: {fileID: 11400000, guid: e811163dc17d05742893f7d2d60a9651, type: 2}
-  devSecondEnemy: {fileID: 1159432952}
 --- !u!4 &357823047
 Transform:
   m_ObjectHideFlags: 0
@@ -1353,7 +1354,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1104987946
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1382,6 +1383,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 1104987946}
+  phasePatternData: {fileID: 0}
   healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
 --- !u!4 &1104987948
 Transform:
@@ -1417,7 +1419,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1159432951
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1446,6 +1448,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 1159432951}
+  phasePatternData: {fileID: 0}
   healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
 --- !u!4 &1159432953
 Transform:
@@ -2590,6 +2593,74 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &2128741611
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5018484085665121006, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_Name
+      value: Enemy Spawner
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+--- !u!114 &2128741612 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2990490379233361611, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+  m_PrefabInstance: {fileID: 2128741611}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64cb77beb29d156428433b8242c716cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2604,3 +2675,4 @@ SceneRoots:
   - {fileID: 1652364486}
   - {fileID: 762406199}
   - {fileID: 1243046622}
+  - {fileID: 2128741611}
