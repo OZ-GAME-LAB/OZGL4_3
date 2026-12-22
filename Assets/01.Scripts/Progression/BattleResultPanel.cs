@@ -27,7 +27,7 @@ namespace OZGL.Progression
 
         private void ShowResult(global::BattleResult result)
         {
-            resultTitle.text = result == global::BattleResult.Victory ? "스테이지 클리어" : "패배";
+            resultTitle.text = result == global::BattleResult.Victory ? "전투 승리" : "패배";
             resultPanel.SetActive(true);
         }
     }
