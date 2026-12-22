@@ -53,6 +53,42 @@ public class DiceManager : MonoBehaviour
         return rolledList;
     }
 
+    // DiceData 목록(특수 주사위 풀)을 기반으로 주사위들을 생성하고 굴린 뒤 목록 반환
+    public IReadOnlyList<Dice> RollDice(IReadOnlyList<DiceData> dicePool)
+    {
+        // 이전 턴 남은 주사위 먼저 정리
+        ClearDice();
+
+        // 이번에 새로 굴린 주사위들을 담을 리스트 준비
+        List<Dice> rolledList = new List<Dice>();
+
+        // 목록이 비어 있으면 생성하지 않고 빈 리스트 반환 (에러 방어)
+        if (dicePool == null || dicePool.Count == 0)
+        {
+            return rolledList;
+        }
+
+        // 전달받은 DiceData 순서대로 특수 주사위 생성 (항목이 null이면 기본 1~6 주사위로 폴백)
+        for (int i = 0; i < dicePool.Count; i++)
+        {
+            int id = _nextDiceId;
+            _nextDiceId++;
+
+            DiceData data = dicePool[i];
+            Dice newDice = new Dice(id, data);
+
+            _activeDice.Add(id, newDice);
+            rolledList.Add(newDice);
+        }
+
+        if (OnDiceRolled != null)
+        {
+            OnDiceRolled.Invoke(rolledList);
+        }
+
+        return rolledList;
+    }
+
     public void ClearDice()
     {
         // 보관중인 주사위 없으면 바로 종료

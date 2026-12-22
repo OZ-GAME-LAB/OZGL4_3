@@ -13,6 +13,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
     [SerializeField] private EnemyController _enemyController;
     [SerializeField] private BattleSetup _battleSetup;
     [SerializeField] private List<SkillSlotView> _skillSlotViews = new List<SkillSlotView>();
+    [SerializeField] private List<DiceData> _specialDicePool = new List<DiceData>();
     [SerializeField] private TMP_Text _hudText;
     [SerializeField] private TMP_Text _resultText;
 
@@ -34,6 +35,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         EnemyController enemyController,
         BattleSetup battleSetup,
         List<SkillSlotView> skillSlotViews,
+        List<DiceData> specialDicePool,
         TMP_Text hudText,
         TMP_Text resultText)
     {
@@ -42,6 +44,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         _enemyController = enemyController;
         _battleSetup = battleSetup;
         _skillSlotViews = skillSlotViews;
+        _specialDicePool = specialDicePool;
         _hudText = hudText;
         _resultText = resultText;
     }
@@ -165,6 +168,39 @@ public class IntegratedBattleTestRunner : MonoBehaviour
                 _lastActionLog = "주사위(ID " + targetId + ") 리롤 -> 눈금 " + dice.GetFace();
             }
         }
+    }
+
+    // 특수 주사위 풀(기본·홀수·짝수) 굴리기 테스트 버튼
+    public void OnClickRollSpecialDice()
+    {
+        if (_diceManager == null || _specialDicePool == null || _specialDicePool.Count == 0)
+        {
+            _lastActionLog = "특수 주사위 풀(DiceData)이 비어 있습니다.";
+            return;
+        }
+
+        IReadOnlyList<Dice> rolled = _diceManager.RollDice(_specialDicePool);
+        string summary = "";
+
+        for (int i = 0; i < rolled.Count; i++)
+        {
+            Dice dice = rolled[i];
+            DiceData data = dice.GetData();
+            string name = "기본";
+            if (data != null)
+            {
+                name = data.GetDiceName();
+            }
+
+            if (i > 0)
+            {
+                summary += ", ";
+            }
+            summary += name + ":" + dice.GetFace();
+        }
+
+        _lastActionLog = "특수 주사위 굴림! [" + summary + "]";
+        Debug.Log("[통합 테스트] " + _lastActionLog);
     }
 
     private void ModifyFirstDice(int delta)
