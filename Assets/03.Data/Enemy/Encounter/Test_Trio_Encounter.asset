@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e98c4608f27f0a349a1cfc6ae9cf82d8, type: 3}
+  m_Name: Test_Trio_Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyEncounterData
+  enemySpawnDatas:
+  - prefab: {fileID: 9093396499526231193, guid: 925f331c3329b5747bcdc5f4c8e7aefc, type: 3}
+    posIndex: 0
+  - prefab: {fileID: 4618581334771540337, guid: 08661d4adcd4043478f6fe692360e171, type: 3}
+    posIndex: 1
+  - prefab: {fileID: 4690041904771624824, guid: 3bd5c117eef3f5b4488a01ae7edfc8e2, type: 3}
+    posIndex: 2

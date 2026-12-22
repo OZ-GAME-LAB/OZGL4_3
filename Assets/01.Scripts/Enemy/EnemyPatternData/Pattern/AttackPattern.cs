@@ -41,7 +41,7 @@ public class AttackPattern : EnemyActionPattern
 
             try
             {
-                await UniTask.Delay(TimeSpan.FromSeconds(hitDelay), ctk.IsCancellationRequested);
+                await UniTask.Delay(TimeSpan.FromSeconds(hitDelay), cancellationToken: ctk);
             }
             catch (OperationCanceledException)
             {
