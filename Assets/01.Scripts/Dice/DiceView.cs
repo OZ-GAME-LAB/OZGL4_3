@@ -17,6 +17,11 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     // 주사위 눈금 숫자를 표시할 텍스트 (인스펙터에서 연결)
     [SerializeField] private TMP_Text _faceText;
 
+    // 특수 주사위 색상을 적용할 배경 이미지 (비어 있으면 Awake에서 자동 탐색)
+    [SerializeField] private Image _backgroundImage;
+
+    private Color _defaultBackgroundColor = new Color(0.95f, 0.92f, 0.84f, 1f);
+
     private RectTransform _rectTransform;
     private CanvasGroup _canvasGroup;
     private Canvas _rootCanvas;
@@ -60,6 +65,16 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     {
         _rectTransform = GetComponent<RectTransform>();
         _canvasGroup = GetComponent<CanvasGroup>();
+
+        if (_backgroundImage == null)
+        {
+            _backgroundImage = GetComponent<Image>();
+        }
+
+        if (_backgroundImage != null)
+        {
+            _defaultBackgroundColor = _backgroundImage.color;
+        }
     }
 
 
@@ -77,15 +92,31 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
 
 
-    // 현재 주사위 눈금을 텍스트에 반영
+    // 현재 주사위 눈금과 특수 주사위 배경 색상을 UI에 반영
     public void RefreshUI()
     {
-        if (_faceText == null || _dice == null)
+        if (_dice == null)
         {
             return;
         }
 
-        _faceText.text = _dice.GetFace().ToString();
+        if (_faceText != null)
+        {
+            _faceText.text = _dice.GetFace().ToString();
+        }
+
+        if (_backgroundImage != null)
+        {
+            DiceData data = _dice.GetData();
+            if (data != null)
+            {
+                _backgroundImage.color = data.GetDiceColor();
+            }
+            else
+            {
+                _backgroundImage.color = _defaultBackgroundColor;
+            }
+        }
     }
 
 
