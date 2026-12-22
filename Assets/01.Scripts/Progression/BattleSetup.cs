@@ -10,6 +10,10 @@ namespace OZGL.Progression
         [SerializeField] private EnemyPatternData enemyPattern;
 
         public CharacterData Player => player;
+        public int PlayerCurrentHp => RunPlayer?.CurrentHp ?? (player != null ? player.maxHp : 0);
+        internal RunPartyMember RunPlayer { get; private set; }
+        internal RunData Run { get; private set; }
+        public EnemyEncounterData Encounter { get; private set; }
         public EnemyBaseData Enemy => enemy;
         public EnemyPatternData EnemyPattern => enemyPattern;
         public bool IsConfigured => player != null && EnemyConfigurationError == null;
@@ -31,10 +35,15 @@ namespace OZGL.Progression
             }
         }
 
-        internal BattleSetup WithPlayer(CharacterData selectedPlayer)
+        // 현재 전투는 아군 한 명만 지원한다.
+        internal BattleSetup ForRun(RunData run)
         {
             var setup = Instantiate(this);
-            setup.player = selectedPlayer;
+            setup.Run = run;
+            if (run.Stage != null && run.CurrentNodeId is int nodeId)
+                setup.Encounter = run.Stage.GetNode(nodeId).Encounter;
+            setup.RunPlayer = run.PartyMembers[0];
+            setup.player = setup.RunPlayer.Data;
             return setup;
         }
     }
