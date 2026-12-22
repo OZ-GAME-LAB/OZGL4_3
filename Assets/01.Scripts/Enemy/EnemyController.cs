@@ -183,7 +183,7 @@ public class EnemyController : MonoBehaviour
     }
 
     /// <summary>
-    /// 페이즈 전환 체크(플레이어 공격 후 호출)
+    /// 페이즈 전환 체크(체력 변화 후 호출)
     /// </summary>
     public void RefreshPhase()
     {

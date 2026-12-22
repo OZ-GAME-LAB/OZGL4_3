@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 13807707}
   - component: {fileID: 13807706}
   - component: {fileID: 13807705}
+  - component: {fileID: 13807709}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -225,6 +226,24 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &13807709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 13807704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88b9fdd828d018742998017fb29fc336, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartyPanelView
+  nameText: {fileID: 0}
+  hpText: {fileID: 0}
+  slotViews:
+  - {fileID: 1517298978}
+  - {fileID: 876870399}
+  - {fileID: 255486554}
 --- !u!1 &92730998
 GameObject:
   m_ObjectHideFlags: 0
@@ -872,7 +891,7 @@ GameObject:
   - component: {fileID: 255486550}
   - component: {fileID: 255486553}
   - component: {fileID: 255486552}
-  - component: {fileID: 255486551}
+  - component: {fileID: 255486554}
   m_Layer: 0
   m_Name: DummySkillSlot_2
   m_TagString: Untagged
@@ -900,22 +919,6 @@ RectTransform:
   m_AnchoredPosition: {x: 360, y: -260}
   m_SizeDelta: {x: 200, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &255486551
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 255486549}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3ed98fa92d6d7144b94c54ccec31a94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DummySkillSlot
-  _slotId: 2
-  _condition: 0
-  _backgroundImage: {fileID: 255486552}
-  _labelText: {fileID: 92731000}
 --- !u!114 &255486552
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -954,6 +957,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 255486549}
   m_CullTransparentMesh: 1
+--- !u!114 &255486554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 255486549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3bd7cd64d78e7646a5bbce2086137da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSlotView
+  skillNameText: {fileID: 92731000}
+  conditionText: {fileID: 0}
+  usedMark: {fileID: 0}
 --- !u!1 &357823045
 GameObject:
   m_ObjectHideFlags: 0
@@ -987,7 +1005,10 @@ MonoBehaviour:
   enemyController: {fileID: 1104987947}
   diceManager: {fileID: 128092975}
   diceTrayUI: {fileID: 657427632}
-  testEnemyController: {fileID: 1159432952}
+  skillPanel: {fileID: 13807709}
+  devEnemySpawner: {fileID: 2128741612}
+  devEncounter: {fileID: 11400000, guid: 807906231bb848b46acd587095b61af6, type: 2}
+  devSecondPlayer: {fileID: 11400000, guid: e811163dc17d05742893f7d2d60a9651, type: 2}
 --- !u!4 &357823047
 Transform:
   m_ObjectHideFlags: 0
@@ -1235,7 +1256,7 @@ GameObject:
   - component: {fileID: 876870395}
   - component: {fileID: 876870398}
   - component: {fileID: 876870397}
-  - component: {fileID: 876870396}
+  - component: {fileID: 876870399}
   m_Layer: 0
   m_Name: DummySkillSlot_1
   m_TagString: Untagged
@@ -1263,22 +1284,6 @@ RectTransform:
   m_AnchoredPosition: {x: 120, y: -260}
   m_SizeDelta: {x: 200, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &876870396
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 876870394}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3ed98fa92d6d7144b94c54ccec31a94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DummySkillSlot
-  _slotId: 1
-  _condition: 0
-  _backgroundImage: {fileID: 876870397}
-  _labelText: {fileID: 1986095231}
 --- !u!114 &876870397
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1317,6 +1322,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 876870394}
   m_CullTransparentMesh: 1
+--- !u!114 &876870399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 876870394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3bd7cd64d78e7646a5bbce2086137da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSlotView
+  skillNameText: {fileID: 1986095231}
+  conditionText: {fileID: 0}
+  usedMark: {fileID: 0}
 --- !u!1 &1104987945
 GameObject:
   m_ObjectHideFlags: 0
@@ -1334,7 +1354,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1104987946
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1363,6 +1383,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 1104987946}
+  phasePatternData: {fileID: 0}
   healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
 --- !u!4 &1104987948
 Transform:
@@ -1398,7 +1419,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1159432951
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1427,6 +1448,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 1159432951}
+  phasePatternData: {fileID: 0}
   healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
 --- !u!4 &1159432953
 Transform:
@@ -1797,7 +1819,7 @@ GameObject:
   - component: {fileID: 1517298974}
   - component: {fileID: 1517298977}
   - component: {fileID: 1517298976}
-  - component: {fileID: 1517298975}
+  - component: {fileID: 1517298978}
   m_Layer: 0
   m_Name: DummySkillSlot_0
   m_TagString: Untagged
@@ -1825,22 +1847,6 @@ RectTransform:
   m_AnchoredPosition: {x: -120, y: -260}
   m_SizeDelta: {x: 200, y: 220}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1517298975
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1517298973}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3ed98fa92d6d7144b94c54ccec31a94, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DummySkillSlot
-  _slotId: 0
-  _condition: 0
-  _backgroundImage: {fileID: 1517298976}
-  _labelText: {fileID: 105156420}
 --- !u!114 &1517298976
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1879,6 +1885,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1517298973}
   m_CullTransparentMesh: 1
+--- !u!114 &1517298978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517298973}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3bd7cd64d78e7646a5bbce2086137da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillSlotView
+  skillNameText: {fileID: 105156420}
+  conditionText: {fileID: 0}
+  usedMark: {fileID: 0}
 --- !u!1 &1583081701
 GameObject:
   m_ObjectHideFlags: 0
@@ -2572,6 +2593,74 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &2128741611
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5018484085665121006, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_Name
+      value: Enemy Spawner
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+--- !u!114 &2128741612 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2990490379233361611, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+  m_PrefabInstance: {fileID: 2128741611}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64cb77beb29d156428433b8242c716cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2586,3 +2675,4 @@ SceneRoots:
   - {fileID: 1652364486}
   - {fileID: 762406199}
   - {fileID: 1243046622}
+  - {fileID: 2128741611}
