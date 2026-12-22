@@ -18,13 +18,16 @@ MonoBehaviour:
     value: 5
     count: 1
     actionId: 0
+    targetType: 1
   - type: 0
     targetId: 0
     value: 2
     count: 2
     actionId: 0
+    targetType: 1
   - type: 1
     targetId: 0
     value: 3
     count: 1
     actionId: 0
+    targetType: 0
