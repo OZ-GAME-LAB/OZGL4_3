@@ -12,9 +12,6 @@ public class Dice
     // 주사위 고유 번호
     private readonly int _id;
 
-    // 특수 주사위 원본 데이터 (기본 주사위 직접 생성 시 null 가능)
-    private readonly DiceData _data;
-
     // 현재 나와 있는 주사위 눈금
     private int _face;
 
@@ -28,7 +25,6 @@ public class Dice
     public Dice(int id, int[] faces = null)
     {
         _id = id;
-        _data = null;
 
         // 기본 주사위와 별개로 홀수 주사위도 있다고 가정
         // 주사위에 면을 유지하기 위해 따로 Clone 하여 사용
@@ -47,36 +43,10 @@ public class Dice
         Roll();
     }
 
-    // DiceData(ScriptableObject)를 기반으로 특수 주사위를 생성하고 초기 눈금을 굴림
-    public Dice(int id, DiceData data)
-    {
-        _id = id;
-        _data = data;
-
-        if (data != null)
-        {
-            _faces = data.GetFaces();
-        }
-        else
-        {
-            _faces = (int[])DefaultFaces.Clone();
-        }
-
-        _isConsumed = false;
-
-        Roll();
-    }
-
     // 주사위 고유 ID 반환
     public int GetId()
     {
         return _id;
-    }
-
-    // 주사위의 원본 DiceData 반환 (기본 생성 시 null)
-    public DiceData GetData()
-    {
-        return _data;
     }
 
     // 현재 나와 있는 주사위 눈금 반환

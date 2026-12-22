@@ -6,7 +6,6 @@ public struct EnemyIntent
     public float value;
     public int count;
     public int actionId;
-    public EnemyTargetType targetType;
 
     public EnemyIntent(EnemyActionType type, int targetId, float value, int count = 1)
     {
@@ -15,7 +14,5 @@ public struct EnemyIntent
         this.value = value;
         this.count = count;
         actionId = 0;
-
-        targetType = EnemyTargetType.Front;
     }
 }

@@ -24,9 +24,6 @@ public static class EnemyActionExecutor
         if(invalidValue)
             return UniTask.FromResult(false);
 
-        if (intent.type == EnemyActionType.Stunned)
-            return UniTask.FromResult(true);
-
         if (!patterns.TryGetValue(intent.type, out EnemyActionPattern pattern))
             return UniTask.FromResult(false);
 

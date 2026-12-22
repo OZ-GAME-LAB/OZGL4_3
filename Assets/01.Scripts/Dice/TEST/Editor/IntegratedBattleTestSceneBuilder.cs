@@ -21,7 +21,7 @@ public static class IntegratedBattleTestSceneBuilder
 
     private const string KoreanFontPath = "Assets/03.Data/Fonts/Pretendard/Pretendard-Regular SDF.asset";
     private const string EnemyDataPath = "Assets/03.Data/Enemy/Test_Enemy_Data.asset";
-    private const string EnemyPatternPath = "Assets/03.Data/Enemy/Pattern/Test_Enemy_Pattern.asset";
+    private const string EnemyPatternPath = "Assets/03.Data/Enemy/Test_Enemy_Pattern.asset";
 
     private static TMP_FontAsset _koreanFont;
 
@@ -48,20 +48,10 @@ public static class IntegratedBattleTestSceneBuilder
         CharacterData testCharacter = CreateOrLoadCharacter("TestCharacter_Integrated", "테스트 모험가", 40, skillList);
 
         EnemyBaseData enemyData = AssetDatabase.LoadAssetAtPath<EnemyBaseData>(EnemyDataPath);
-        if (enemyData == null)
-        {
-            enemyData = FindFirstAsset<EnemyBaseData>();
-        }
-
         EnemyPatternData enemyPattern = AssetDatabase.LoadAssetAtPath<EnemyPatternData>(EnemyPatternPath);
-        if (enemyPattern == null)
-        {
-            enemyPattern = FindFirstAsset<EnemyPatternData>();
-        }
-
         if (enemyData == null || enemyPattern == null)
         {
-            Debug.LogError("[IntegratedBattleTestSceneBuilder] 몬스터 데이터 또는 패턴 에셋을 찾지 못했습니다.");
+            Debug.LogError("[IntegratedBattleTestSceneBuilder] 몬스터 데이터 에셋을 찾지 못했습니다: " + EnemyDataPath);
             return;
         }
 
@@ -185,38 +175,10 @@ public static class IntegratedBattleTestSceneBuilder
         skillSlotViews.Add(CreateRealSkillSlotView(canvasObj.transform, 1, new Vector2(120f, -260f)));
         skillSlotViews.Add(CreateRealSkillSlotView(canvasObj.transform, 2, new Vector2(360f, -260f)));
 
-        // 11-2. 특수 주사위 테스트용 DiceData SO 3종 준비 (기본·홀수·짝수)
-        DiceData normalDice = CreateOrLoadDiceData(
-            "TestDice_Normal",
-            "기본 주사위",
-            "1~6 눈금이 나오는 기본 주사위",
-            new int[] { 1, 2, 3, 4, 5, 6 },
-            new Color(0.95f, 0.92f, 0.84f, 1f)
-        );
-        DiceData oddDice = CreateOrLoadDiceData(
-            "TestDice_Odd",
-            "홀수 주사위",
-            "홀수(1, 3, 5) 눈금만 나오는 특수 주사위",
-            new int[] { 1, 3, 5 },
-            new Color(0.68f, 0.86f, 1.0f, 1f)
-        );
-        DiceData evenDice = CreateOrLoadDiceData(
-            "TestDice_Even",
-            "짝수 주사위",
-            "짝수(2, 4, 6) 눈금만 나오는 특수 주사위",
-            new int[] { 2, 4, 6 },
-            new Color(0.72f, 0.95f, 0.78f, 1f)
-        );
-
-        List<DiceData> specialDicePool = new List<DiceData>();
-        specialDicePool.Add(normalDice);
-        specialDicePool.Add(oddDice);
-        specialDicePool.Add(evenDice);
-
         // 12. 통합 테스트 러너 생성 및 연결
         GameObject runnerObj = new GameObject("IntegratedBattleTestRunner");
         IntegratedBattleTestRunner runner = runnerObj.AddComponent<IntegratedBattleTestRunner>();
-        runner.Setup(battleController, diceManager, enemyController, testSetup, skillSlotViews, specialDicePool, hudText, resultText);
+        runner.Setup(battleController, diceManager, enemyController, testSetup, skillSlotViews, hudText, resultText);
         EditorUtility.SetDirty(runner);
 
         // 13. 하단 오른쪽: 턴 종료 / 다시 시작 버튼
@@ -271,34 +233,12 @@ public static class IntegratedBattleTestSceneBuilder
         );
         UnityEventTools.AddPersistentListener(rerollButton.onClick, runner.OnClickReroll);
 
-        Button specialRollButton = CreateButton(
-            "RollSpecialDiceButton",
-            canvasObj.transform,
-            "특수 주사위 굴리기 (기본·홀·짝)",
-            new Vector2(-560f, 10f),
-            new Vector2(470f, 68f),
-            new Color(0.78f, 0.56f, 0.16f, 1f)
-        );
-        UnityEventTools.AddPersistentListener(specialRollButton.onClick, runner.OnClickRollSpecialDice);
-
         // 15. 씬 저장
         EditorSceneManager.SaveScene(scene, IntegratedScenePath);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
         Debug.Log("[IntegratedBattleTestSceneBuilder] 통합 전투 테스트 씬 생성 완료: " + IntegratedScenePath);
-    }
-
-    private static T FindFirstAsset<T>() where T : Object
-    {
-        string[] guids = AssetDatabase.FindAssets("t:" + typeof(T).Name);
-        if (guids != null && guids.Length > 0)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guids[0]);
-            return AssetDatabase.LoadAssetAtPath<T>(path);
-        }
-
-        return null;
     }
 
     private static void EnsureFolders()
@@ -380,38 +320,6 @@ public static class IntegratedBattleTestSceneBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(setup);
         return setup;
-    }
-
-    private static DiceData CreateOrLoadDiceData(
-        string assetName,
-        string diceName,
-        string description,
-        int[] faces,
-        Color diceColor)
-    {
-        string path = TestDataFolderPath + "/" + assetName + ".asset";
-        DiceData data = AssetDatabase.LoadAssetAtPath<DiceData>(path);
-        if (data == null)
-        {
-            data = ScriptableObject.CreateInstance<DiceData>();
-            AssetDatabase.CreateAsset(data, path);
-        }
-
-        SerializedObject so = new SerializedObject(data);
-        so.FindProperty("_diceName").stringValue = diceName;
-        so.FindProperty("_description").stringValue = description;
-        so.FindProperty("_diceColor").colorValue = diceColor;
-
-        SerializedProperty facesProp = so.FindProperty("_faces");
-        facesProp.arraySize = faces.Length;
-        for (int i = 0; i < faces.Length; i++)
-        {
-            facesProp.GetArrayElementAtIndex(i).intValue = faces[i];
-        }
-
-        so.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(data);
-        return data;
     }
 
     private static DiceView EnsureDiceViewPrefab()

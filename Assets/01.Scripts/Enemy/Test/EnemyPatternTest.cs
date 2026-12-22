@@ -18,8 +18,6 @@ namespace EnemyTesting
         private class EnemyEntry
         {
             public EnemyController controller;
-            public GameObject resetTemplate;
-            public string displayName;
             public BattleUnit unit;
             public EnemyUnitState initialState;
             public EnemyUnitState state;
@@ -36,8 +34,6 @@ namespace EnemyTesting
         private int turnNumber;
         private string lastAction;
         private string battleMessage;
-        private bool resetting;
-        private Vector2 scrollPosition;
 
         private void Start()
         {
@@ -51,7 +47,9 @@ namespace EnemyTesting
                 return;
 
             // 플레이어가 삭제된 후에도 초기화할 수 있도록 원본을 보관합니다.
-            playerTemplate = CreateResetTemplate(player.gameObject, "Player Reset Template");
+            playerTemplate = Instantiate(player.gameObject, transform);
+            playerTemplate.name = "Player Reset Template";
+            playerTemplate.SetActive(false);
 
             initialized = true;
             ResetPattern();
@@ -85,44 +83,16 @@ namespace EnemyTesting
                 if (nextId == targetId)
                     nextId++;
 
-                GameObject resetTemplate = CreateResetTemplate(
-                    enemy.gameObject, enemy.name + " Reset Template");
-
                 enemyEntries.Add(new EnemyEntry
                 {
                     controller = enemy,
-                    resetTemplate = resetTemplate,
-                    displayName = enemy.name,
                     unit = new BattleUnit(nextId, state.maxHp),
                     initialState = state
                 });
-                enemy.OnIntentRefreshRequested += HandleIntentRefresh;
                 nextId++;
             }
 
             return true;
-        }
-
-        private GameObject CreateResetTemplate(GameObject source, string templateName)
-        {
-            GameObject template = Instantiate(source, transform);
-            template.name = templateName;
-            template.SetActive(false);
-
-            // 복원 시 CombatHealthView가 다시 만드는 체력 텍스트는 복사본에서 제거합니다.
-            foreach (CombatHealthView view in template.GetComponentsInChildren<CombatHealthView>(true))
-            {
-                Transform label = view.transform.Find("HP Text");
-                if (label == null)
-                    continue;
-
-                if (Application.isPlaying)
-                    Destroy(label.gameObject);
-                else
-                    DestroyImmediate(label.gameObject);
-            }
-
-            return template;
         }
 
         public void ResetPattern()
@@ -131,7 +101,6 @@ namespace EnemyTesting
                 return;
 
             CancelTurn();
-            resetting = true;
 
             if (player == null)
             {
@@ -146,15 +115,6 @@ namespace EnemyTesting
 
             foreach (EnemyEntry entry in enemyEntries)
             {
-                if (entry.controller == null)
-                {
-                    GameObject restoredEnemy = Instantiate(entry.resetTemplate);
-                    restoredEnemy.name = entry.displayName;
-                    restoredEnemy.SetActive(true);
-                    entry.controller = restoredEnemy.GetComponent<EnemyController>();
-                    entry.controller.OnIntentRefreshRequested += HandleIntentRefresh;
-                }
-
                 entry.state = entry.initialState;
                 entry.unit = new BattleUnit(entry.unit.Id, entry.state.maxHp,
                     entry.state.nowHp, entry.state.block, entry.state.attackBonus,
@@ -167,11 +127,6 @@ namespace EnemyTesting
             turnNumber = 1;
             battleMessage = "";
             lastAction = "아직 실행한 행동 없음";
-            resetting = false;
-
-            foreach (EnemyEntry entry in enemyEntries)
-                entry.controller.RefreshPhase();
-
             UpdateIntents();
         }
 
@@ -188,28 +143,12 @@ namespace EnemyTesting
             SyncEnemyState(entry);
 
             if (!entry.unit.IsDead)
-            {
-                entry.controller.RefreshPhase();
                 return;
-            }
 
             entry.hasIntent = false;
-            entry.controller?.ClearIntent();
+            entry.controller.ClearIntent();
             if (enemyEntries.TrueForAll(enemy => enemy.unit.IsDead))
                 StopBattle("승리");
-        }
-
-        public void StunEnemy(int enemyId)
-        {
-            if (!initialized || battleEnded || turnCancellation != null)
-                return;
-
-            EnemyEntry entry = enemyEntries.Find(entry => entry.unit.Id == enemyId);
-
-            if (entry == null || entry.unit.IsDead || entry.controller == null)
-                return;
-
-            entry.controller.ApplyStun();
         }
 
         public void EndPlayerTurn()
@@ -268,7 +207,6 @@ namespace EnemyTesting
 
                     actions.Add($"적 {entry.unit.Id}: {entry.intent.type} {entry.intent.value}");
                     entry.hasIntent = false;
-                    entry.controller.RefreshPhase();
                     if (playerUnit.IsDead)
                         break;
                 }
@@ -307,54 +245,27 @@ namespace EnemyTesting
             CancelTurn();
         }
 
-        private void OnDestroy()
-        {
-            foreach (EnemyEntry entry in enemyEntries)
-            {
-                if (entry.controller != null)
-                    entry.controller.OnIntentRefreshRequested -= HandleIntentRefresh;
-            }
-        }
-
-        private void HandleIntentRefresh(EnemyController enemy)
-        {
-            if (!initialized || resetting || battleEnded || turnCancellation != null)
-                return;
-
-            EnemyEntry entry = enemyEntries.Find(entry => entry.controller == enemy);
-            if (entry != null)
-                UpdateIntent(entry);
-        }
-
         private void UpdateIntents()
         {
             foreach (EnemyEntry entry in enemyEntries)
             {
-                UpdateIntent(entry);
-                if (battleEnded)
+                entry.hasIntent = false;
+                if (entry.unit.IsDead)
+                {
+                    entry.controller.ClearIntent();
+                    continue;
+                }
+
+                entry.hasIntent = entry.controller.TryGetIntent(
+                    entry.controller.TurnNumber, playerUnit.Id, out entry.intent);
+                if (!entry.hasIntent)
+                {
+                    StopBattle($"적 {entry.unit.Id}의 패턴 데이터를 확인하세요.");
                     return;
-            }
-        }
+                }
 
-        private void UpdateIntent(EnemyEntry entry)
-        {
-            entry.hasIntent = false;
-            if (entry.unit.IsDead || entry.controller == null)
-            {
-                entry.controller?.ClearIntent();
-                return;
+                entry.controller.ShowIntent(entry.intent);
             }
-
-            entry.hasIntent = entry.controller.TryGetIntent(
-                entry.controller.TurnNumber, playerUnit.Id, out entry.intent);
-            if (!entry.hasIntent)
-            {
-                entry.controller.ClearIntent();
-                StopBattle($"적 {entry.unit.Id}의 패턴 데이터를 확인하세요.");
-                return;
-            }
-
-            entry.controller.ShowIntent(entry.intent);
         }
 
         private void SyncEnemyState(EnemyEntry entry)
@@ -374,7 +285,7 @@ namespace EnemyTesting
             foreach (EnemyEntry entry in enemyEntries)
             {
                 entry.hasIntent = false;
-                entry.controller?.ClearIntent();
+                entry.controller.ClearIntent();
             }
         }
 
@@ -383,14 +294,7 @@ namespace EnemyTesting
             if (!initialized)
                 return;
 
-            Font previousFont = GUI.skin.font;
-            if (healthFont != null && healthFont.sourceFontFile != null)
-                GUI.skin.font = healthFont.sourceFontFile;
-
-            GUILayout.BeginArea(new Rect(16, 16, 460, Mathf.Max(100, Screen.height - 32)), GUI.skin.box);
-            scrollPosition = GUILayout.BeginScrollView(scrollPosition);
-            GUILayout.Label("기절 / 조건부 패턴 테스트");
-            GUILayout.Label("피해 5를 두 번 적용하면 HP 50% 조건에 도달합니다.");
+            GUILayout.BeginArea(new Rect(16, 16, 430, 200 + enemyEntries.Count * 100), GUI.skin.box);
             GUILayout.Label($"플레이어 {turnNumber}턴");
             GUILayout.Label($"플레이어 체력: {playerUnit.CurrentHP} / {playerUnit.MaxHP}");
             GUILayout.Label($"직전 행동: {lastAction}");
@@ -402,8 +306,7 @@ namespace EnemyTesting
 
             foreach (EnemyEntry entry in enemyEntries)
             {
-                GUILayout.Space(8);
-                GUILayout.Label($"적 {entry.unit.Id} ({entry.displayName}) " +
+                GUILayout.Label($"적 {entry.unit.Id} ({entry.controller.name}) " +
                     $"체력 {entry.unit.CurrentHP} / {entry.unit.MaxHP} ({entry.unit.Block})");
                 GUILayout.Label(entry.hasIntent
                     ? $"예고: {entry.intent.type}, 수치 {entry.intent.value}, 횟수 {entry.intent.count}"
@@ -412,17 +315,12 @@ namespace EnemyTesting
                 GUI.enabled = !battleEnded && turnCancellation == null && !entry.unit.IsDead;
                 if (GUILayout.Button($"적 {entry.unit.Id}에게 피해 5"))
                     DamageEnemy(entry.unit.Id, 5);
-
-                if (GUILayout.Button($"적 {entry.unit.Id}에게 기절 1턴"))
-                    StunEnemy(entry.unit.Id);
             }
 
             GUI.enabled = true;
             if (GUILayout.Button("초기화"))
                 ResetPattern();
-            GUILayout.EndScrollView();
             GUILayout.EndArea();
-            GUI.skin.font = previousFont;
         }
     }
 }

@@ -50,7 +50,6 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 2edea2f39b9a08240a318f4606207036, type: 2}
   patternData: {fileID: 11400000, guid: 8602dbb3c0f62a54eb459b9863bb5ea5, type: 2}
   intentView: {fileID: 611585926185117065}
-  phasePatternData: {fileID: 11400000, guid: b8d66691f5ed7824f8bc31a1d3b08239, type: 2}
   healthFont: {fileID: 11400000, guid: 673abf7f7344a0a41bd65b3bf0c2bbd5, type: 2}
 --- !u!114 &611585926185117065
 MonoBehaviour:

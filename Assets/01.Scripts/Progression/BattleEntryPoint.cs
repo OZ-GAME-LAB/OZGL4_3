@@ -21,29 +21,18 @@ namespace OZGL.Progression
 
         public void ReportResult(global::BattleResult result)
         {
-            ReportResult(result, Setup != null ? Setup.PlayerCurrentHp : 0);
-        }
-
-        public void ReportResult(global::BattleResult result, int remainingPlayerHp)
-        {
             if (Result.HasValue)
                 return;
 
-            if (Setup != null && Setup.RunPlayer != null)
-            {
-                Setup.RunPlayer.SetCurrentHp(result == global::BattleResult.Defeat ? 0 : remainingPlayerHp);
-                Setup.Run.FinishBattle(result);
-            }
-
             Result = result;
-            StartCoroutine(ReturnAfterResult());
+            StartCoroutine(ReturnToPartySetupAfterResult());
             BattleEnded?.Invoke(result);
         }
 
-        private IEnumerator ReturnAfterResult()
+        private IEnumerator ReturnToPartySetupAfterResult()
         {
             yield return new WaitForSecondsRealtime(ResultDisplaySeconds);
-            GameFlowController.ReturnFromBattle();
+            GameFlowController.ReturnToPartySetup();
         }
 
         internal static void Prepare(BattleSetup setup)
