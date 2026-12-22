@@ -1,3 +1,4 @@
+using System.Text;
 using TMPro;
 using UnityEngine;
 
@@ -8,12 +9,14 @@ public class EnemyIntentView : MonoBehaviour
     private bool hasValue;
     private EnemyIntent shownIntent;
 
+    private readonly StringBuilder intentBuilder = new(64);
+
     public void Show(EnemyIntent intent)
     {
         if (label == null)
             return;
 
-        bool sameAction = shownIntent.type == intent.type && shownIntent.targetId == intent.targetId;
+        bool sameAction = shownIntent.type == intent.type && shownIntent.targetId == intent.targetId && shownIntent.targetType == intent.targetType;
         bool sameValue = shownIntent.value == intent.value && shownIntent.count == intent.count;
 
         if (hasValue && sameAction && sameValue)
@@ -25,10 +28,19 @@ public class EnemyIntentView : MonoBehaviour
         switch (intent.type)
         {
             case EnemyActionType.Attack:
-                if (intent.count <= 1)
-                    label.SetText("대상 {0}: 피해 {1}", intent.targetId, intent.value);
-                else
-                    label.SetText("대상 {0}: 피해{1}x{2}", intent.targetId, intent.value, intent.count);
+                intentBuilder.Clear();
+                intentBuilder.Append(intent.targetType == EnemyTargetType.Rear ? "후방" : "전방");
+                intentBuilder.Append(intent.targetId);
+                intentBuilder.Append(": 피해");
+                intentBuilder.Append(intent.value);
+
+                if (intent.count > 1)
+                {
+                    intentBuilder.Append("x");
+                    intentBuilder.Append(intent.count);
+                }
+
+                label.SetText(intentBuilder);
                 break;
 
             case EnemyActionType.Defend:
@@ -38,14 +50,15 @@ public class EnemyIntentView : MonoBehaviour
             case EnemyActionType.Buff:
                 label.SetText("공격력 증가 {0}", intent.value);
                 break;
-
+        
             case EnemyActionType.Stunned:
                 label.SetText("기절");
                 break;
-
+        
             default:
                 Clear();
                 break;
+                    
         }
     }
 
