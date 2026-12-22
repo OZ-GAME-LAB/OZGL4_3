@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyController : MonoBehaviour
@@ -10,12 +11,15 @@ public class EnemyController : MonoBehaviour
     [Header("예고 표시 기능")]
     [SerializeField] private EnemyIntentView intentView;
 
+    [SerializeField] private EnemyPhasePatternData phasePatternData;
+
     protected EnemyStats stats;
     protected EnemyCombat combat;
 
     private CombatHealthView healthView;
 
     public event Action<EnemyController> OnDeathCompleted;
+    public event Action<EnemyController> OnIntentRefreshRequested;
 
     private bool isDeathCompleted;
 
@@ -24,7 +28,6 @@ public class EnemyController : MonoBehaviour
     public int MaxHp => stats?.MaxHp ?? 0;
     public int EnemyBlock => stats?.NowBlock ?? 0;
     public float EnemyAttackBonus => stats?.AttackBonus ?? 0f;
-
 
     protected virtual void Awake()
     {
@@ -54,7 +57,9 @@ public class EnemyController : MonoBehaviour
             return;
         }
 
-        combat.ResetActionCycle(patternData.actions);
+        List<EnemyPhaseData> phases = phasePatternData != null ? phasePatternData.phases : null;
+
+        combat.ResetActionCycle(patternData.actions, phases);
 
         if (patternData.actions == null || patternData.actions.Count == 0)
             Utils.LogWarning<EnemyController>("적 행동 패턴이 비어있습니다.");
@@ -167,6 +172,30 @@ public class EnemyController : MonoBehaviour
 
         gameObject.SetActive(false);
         Destroy(gameObject);
+    }
+
+    public void ApplyStun()
+    {
+        if (combat == null || !combat.ApplyStun())
+            return;
+
+        OnIntentRefreshRequested?.Invoke(this);
+    }
+
+    /// <summary>
+    /// 페이즈 전환 체크(체력 변화 후 호출)
+    /// </summary>
+    public void RefreshPhase()
+    {
+        if (combat == null || !combat.TryChangePhase())
+            return;
+
+        OnIntentRefreshRequested?.Invoke(this);
+    }
+
+    public EnemyTargetType GetTargetType()
+    {
+        return combat != null ? combat.GetTargetType() : EnemyTargetType.Front;
     }
 
     protected virtual void OnDestroy()

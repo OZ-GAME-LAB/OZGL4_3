@@ -18,14 +18,9 @@ public class CharacterView : MonoBehaviour
         if (hpText != null) hpText.text = HpText.Format(currentHp, maxHp);
     }
 
+    // 전투는 이 한 줄만 호출하면 HP와 스킬 패널이 함께 갱신됩니다.
     public void Refresh(CharacterData data, int currentHp, IReadOnlyList<SkillSlot> slots)
     {
-        if (data == null)
-        {
-            Debug.LogWarning("CharacterView.Refresh: CharacterData가 비어 있습니다.");
-            return;
-        }
-
         SetHp(currentHp, data.maxHp);
         if (skillPanel != null) skillPanel.Show(data, currentHp, slots);
     }

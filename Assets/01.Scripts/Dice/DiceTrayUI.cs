@@ -92,7 +92,7 @@ public class DiceTrayUI : MonoBehaviour
             Dice dice = rolledDice[i];
             DiceView view = Instantiate(_diceViewPrefab, _diceContainer);
             view.Initialize(dice, _rootCanvas, HandleDropOnSlot);
-
+            view.PlayRollAnimation(i * 0.06f);
             _spawnedViews.Add(dice.GetId(), view);
         }
     }
@@ -112,14 +112,22 @@ public class DiceTrayUI : MonoBehaviour
 
         if (targetView != null)
         {
-            Destroy(targetView.gameObject);
+            targetView.PlayConsumeAndDestroy();
         }
     }
 
-    // 턴 종료 등으로 전체 주사위가 정리되었을 때 화면의 모든 DiceView 제거
+    // 턴 종료 등으로 전체 주사위가 정리되었을 때 화면의 모든 DiceView를 연출과 함께 제거
     private void HandleDiceCleared()
     {
-        ClearAllViews();
+        foreach (DiceView view in _spawnedViews.Values)
+        {
+            if (view != null)
+            {
+                view.PlayClearAndDestroy();
+            }
+        }
+
+        _spawnedViews.Clear();
     }
 
     // DiceView가 슬롯에 드롭되었을 때 BattleController.TryUseSkill로 중계
@@ -162,7 +170,7 @@ public class DiceTrayUI : MonoBehaviour
 
         if (targetView != null)
         {
-            targetView.RefreshUI();
+            targetView.PlayFaceChangedAnimation();
         }
     }
 }
