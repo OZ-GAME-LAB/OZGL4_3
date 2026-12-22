@@ -186,4 +186,12 @@ public class EnemyCombat
 
         return changed;
     }
+
+    public EnemyTargetType GetTargetType()
+    {
+        if (isStunned || actionQueue.Count == 0)
+            return EnemyTargetType.Front;
+
+        return actionQueue.Peek().targetType;
+    }
 }
