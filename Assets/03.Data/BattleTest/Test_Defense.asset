@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 436a5b0062029d148adf49ddd84f8231, type: 3}
   m_Name: Test_Defense
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
-  skillName: Defense
+  skillName: Defense(3)
   requiredFace: 0
   effect:
     type: 1

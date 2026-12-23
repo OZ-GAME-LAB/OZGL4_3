@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Stage_01
   m_EditorClassIdentifier: Assembly-CSharp::OZGL.Progression.StageData
   stageId: 1
-  stageName: 테스트 스테이지
-  description: 테스트 스테이지
+  stageName: "\uD14C\uC2A4\uD2B8 \uC2A4\uD14C\uC774\uC9C0"
+  description: "\uD14C\uC2A4\uD2B8 \uC2A4\uD14C\uC774\uC9C0"
   stageImage: {fileID: 0}
   startNodeId: 0
   nodes:
@@ -27,7 +27,7 @@ MonoBehaviour:
     nodeType: 1
     position: {x: 0, y: 150}
     nextNodeIds: 0200000003000000
-    encounter: {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}
+    encounter: {fileID: 11400000, guid: 0b6150e03ba01624984b0c2aec469e7b, type: 2}
   - nodeId: 2
     nodeType: 1
     position: {x: -150, y: 300}
@@ -46,5 +46,5 @@ MonoBehaviour:
   - nodeId: 5
     nodeType: 6
     position: {x: 0, y: 600}
-    nextNodeIds:
+    nextNodeIds: 
     encounter: {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}

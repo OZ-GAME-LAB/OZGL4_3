@@ -17,3 +17,5 @@ MonoBehaviour:
   startingSkills:
   - {fileID: 11400000, guid: 961d18df8397ed84a95860618839bd54, type: 2}
   - {fileID: 11400000, guid: d5ecfd1a3a4f44646a34c20d55841d60, type: 2}
+  - {fileID: 11400000, guid: a84d6f61c522e10459fe3e4c27013f27, type: 2}
+  portrait: {fileID: 0}
