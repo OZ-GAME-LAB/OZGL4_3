@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07b7197523b0d744faae24f1b38cb70e, type: 3}
+  m_Name: Dice_Normal
+  m_EditorClassIdentifier: Assembly-CSharp::DiceData
+  _diceName: "\uAE30\uBCF8 \uC8FC\uC0AC\uC704"
+  _description: "1~6 \uB208\uAE08\uC774 \uB098\uC624\uB294 \uAE30\uBCF8 \uC8FC\uC0AC\uC704"
+  _faces: 010000000200000003000000040000000500000006000000
+  _diceColor: {r: 0.95, g: 0.92, b: 0.84, a: 1}

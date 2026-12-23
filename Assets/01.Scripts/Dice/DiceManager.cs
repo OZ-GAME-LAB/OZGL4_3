@@ -17,6 +17,8 @@ public class DiceManager : MonoBehaviour
     // 첫번째 int : 바뀔 주사위
     // 두번째 int : 어떤 숫자로 바꿀것인지
 
+    public event Action<Dice> OnDiceAdded;
+
     public IReadOnlyList<Dice> RollDice(int count)
     {
         // 이전 턴 남은 주사위 먼저 정리
@@ -191,5 +193,38 @@ public class DiceManager : MonoBehaviour
         }
 
         return true;
+    }
+
+    // 현재 사용 가능한 모든 주사위 목록을 복사본으로 반환
+    public IReadOnlyList<Dice> GetActiveDice()
+    {
+        List<Dice> result = new List<Dice>();
+
+        foreach (Dice dice in _activeDice.Values)
+        {
+            if (dice != null && !dice.IsConsumed())
+            {
+                result.Add(dice);
+            }
+        }
+
+        return result;
+    }
+
+    // 기존 주사위를 유지한 채 턴 도중 주사위 1개를 새로 생성해 추가 (data가 null이면 기본 1~6 주사위)
+    public Dice AddDice(DiceData data = null)
+    {
+        int id = _nextDiceId;
+        _nextDiceId++;
+
+        Dice newDice = new Dice(id, data);
+        _activeDice.Add(id, newDice);
+
+        if (OnDiceAdded != null)
+        {
+            OnDiceAdded.Invoke(newDice);
+        }
+
+        return newDice;
     }
 }
