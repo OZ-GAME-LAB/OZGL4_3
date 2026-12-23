@@ -222,10 +222,10 @@ public class EnemyController : MonoBehaviour
         OnIntentRefreshRequested?.Invoke(this);
     }
 
-    //public EnemyTargetType GetTargetType()
-    //{
-    //    return combat != null ? combat.GetTargetType() : EnemyTargetType.Front;
-    //}
+    public EnemyTargetType GetTargetType()
+    {
+        return combat != null ? combat.GetTargetType() : EnemyTargetType.Front;
+    }
 
     protected virtual void OnDestroy()
     {
