@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a074b9cf252fb4bbcac0fd0445a3f0, type: 3}
+  m_Name: Item_AddOddDice
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  _itemId: item_add_odd_dice
+  _itemName: "\uD640\uC218 \uC8FC\uC0AC\uC704 \uC8FC\uBA38\uB2C8"
+  _description: "\uC774\uBC88 \uD134\uC5D0 \uD640\uC218 \uC8FC\uC0AC\uC704 1\uAC1C\uB97C
+    \uCD94\uAC00\uD569\uB2C8\uB2E4."
+  _icon: {fileID: 0}
+  _price: 70
+  _effectType: 3
+  _effectValue: 0
+  _bonusDiceData: {fileID: 11400000, guid: 3d6a192561732044fb388a0ffc5ef42b, type: 2}
