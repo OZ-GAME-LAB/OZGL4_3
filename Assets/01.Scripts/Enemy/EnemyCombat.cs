@@ -148,6 +148,9 @@ public class EnemyCombat
         if(turn.turnActions.Count == 0)
             return false;
 
+        if (!TryGetTurnTargetType(turn, out _))
+            return false;
+
         float attackBonus = stats.AttackBonus;
 
         foreach (EnemyIntent action in turn.turnActions)
@@ -266,11 +269,49 @@ public class EnemyCombat
         return changed;
     }
 
-    //public EnemyTargetType GetTargetType()
-    //{
-    //    if (isStunned || actionQueue.Count == 0)
-    //        return EnemyTargetType.Front;
+    public EnemyTargetType GetTargetType()
+    {
+        if (isStunned || actionQueue.Count == 0)
+            return EnemyTargetType.Front;
 
-    //    return actionQueue.Peek().targetType;
-    //}
+        EnemyTurnData turn = actionQueue.Peek();
+
+        if (TryGetTurnTargetType(turn, out EnemyTargetType targetType))
+            return targetType;
+
+        Utils.LogWarning<EnemyController>("모든 행동은 타겟이 일치해야 합니다.");
+
+        return EnemyTargetType.Front;
+    }
+
+    private bool TryGetTurnTargetType(EnemyTurnData turn, out EnemyTargetType targetType)
+    {
+        targetType = EnemyTargetType.Front;
+
+        if (turn == null || turn.turnActions == null)
+            return false;
+
+        if (turn.turnActions.Count == 0)
+            return false;
+
+        targetType = turn.turnActions[0].targetType;
+
+        bool hasTarget = false;
+
+        foreach (EnemyIntent action in turn.turnActions)
+        {
+            bool needsTarget = action.type == EnemyActionType.Attack || action.type == EnemyActionType.Debuff;
+
+            if (!needsTarget)
+                continue;
+
+            if (hasTarget && targetType != action.targetType)
+                return false;
+
+            targetType = action.targetType;
+            hasTarget = true;
+        }
+
+        return true;
+    }
 }
