@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -19,6 +20,7 @@ namespace OZGL.Progression
         [SerializeField] private Button backButton;
         [SerializeField] private TMP_Text partyMemberLabel;
         [SerializeField] private BattleSetup battleSetup;
+        [SerializeField, Min(1)] private int maxPartySize = 2;
         [SerializeField] private CharacterData[] availableCharacters = System.Array.Empty<CharacterData>();
         [SerializeField] private RectTransform characterList;
         [SerializeField] private PartyCharacterButton characterButtonPrefab;
@@ -27,21 +29,21 @@ namespace OZGL.Progression
         [SerializeField] private RunResultPanel runResultPanel;
 
         private static bool returningFromBattle;
-        private static CharacterData selectedCharacter;
         private readonly List<PartyCharacterButton> characterButtons = new();
+        private readonly List<PartyCharacterButton> selectedParty = new();
         private bool isLoadingBattle;
 
         private string BattleConfigurationError => battleSetup == null
             ? "MainMenu에 BattleSetup 에셋을 연결하세요."
             : battleSetup.EnemyConfigurationError;
 
-        private bool CanDepart => selectedCharacter != null && BattleConfigurationError == null;
+        private bool CanDepart => selectedParty.Count > 0 && selectedParty.Count <= maxPartySize
+            && BattleConfigurationError == null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSession()
         {
             returningFromBattle = false;
-            selectedCharacter = null;
         }
 
         internal static void ReturnFromBattle()
@@ -62,6 +64,17 @@ namespace OZGL.Progression
             {
                 returningFromBattle = false;
                 var run = RunManager.Current;
+                if (run != null)
+                {
+                    // Main 씬을 다시 로드하면 런에 저장된 출전 순서로 편성을 복원한다.
+                    foreach (var member in run.PartyMembers)
+                    {
+                        var button = characterButtons.Find(b => b.Character == member.Data);
+                        if (button != null)
+                            selectedParty.Add(button);
+                    }
+                }
+
                 if (run?.Stage == null)
                 {
                     // 에디터에서 DevBattle을 직접 실행한 경우
@@ -121,13 +134,17 @@ namespace OZGL.Progression
             if (!stageSelectPanel.gameObject.activeSelf || !CanDepart || RunManager.Current != null)
                 return;
 
-            if (selectedCharacter.maxHp <= 0 || selectedCharacter.startingSkills == null)
+            var party = selectedParty.Select(button => button.Character).ToArray();
+            if (party.Any(character => character == null || character.maxHp <= 0 || character.startingSkills == null))
             {
                 Debug.LogError("선택한 캐릭터의 최대 HP와 시작 스킬 목록을 확인하세요.", this);
                 return;
             }
 
-            var run = RunManager.StartRun(selectedCharacter);
+            var run = RunManager.StartRun(party);
+            for (int i = 0; i < selectedParty.Count; i++)
+                run.PartyMembers[i].DisplayName = selectedParty[i].DisplayName;
+
             run.BeginStage(stage);
             ShowMap(run);
         }
@@ -166,47 +183,48 @@ namespace OZGL.Progression
                 Debug.LogError(characterButtonPrefab == null
                     ? "MainMenu에 캐릭터 버튼 프리팹을 연결하세요."
                     : "MainMenu에 캐릭터 목록을 표시할 영역을 연결하세요.", this);
-                selectedCharacter = null;
                 departButton.interactable = false;
                 return;
             }
 
-            var added = new HashSet<CharacterData>();
-            foreach (var character in availableCharacters)
+            var roster = availableCharacters.Where(character => character != null).Distinct().ToArray();
+            foreach (var character in roster)
             {
-                if (character == null || !added.Add(character))
-                    continue;
+                // 같은 이름의 서로 다른 캐릭터는 목록 순서로 구분한다.
+                string displayName = character.characterName;
+                if (roster.Any(other => other != character && other.characterName == character.characterName))
+                {
+                    int number = characterButtons.Count(b => b.Character.characterName == character.characterName) + 1;
+                    displayName += $" ({number})";
+                }
 
                 var button = Instantiate(characterButtonPrefab, characterList);
-                button.Bind(character, TogglePartyMember);
+                button.Bind(character, displayName, TogglePartyMember);
                 characterButtons.Add(button);
             }
 
-            if (added.Count == 0)
+            if (characterButtons.Count == 0)
                 Debug.LogError("MainMenu의 Available Characters에 캐릭터를 하나 이상 등록하세요.", this);
-
-            if (selectedCharacter != null && !added.Contains(selectedCharacter))
-                selectedCharacter = null;
         }
 
-        private void TogglePartyMember(CharacterData character)
+        private void TogglePartyMember(PartyCharacterButton button)
         {
             if (isLoadingBattle || !partySetupPanel.activeSelf)
                 return;
 
-            selectedCharacter = selectedCharacter == character ? null : character;
+            if (!selectedParty.Remove(button) && selectedParty.Count < maxPartySize)
+                selectedParty.Add(button);
+
             RefreshPartySetup();
         }
 
         private void RefreshPartySetup()
         {
-            partyMemberLabel.text = selectedCharacter != null
-                ? $"편성된 파티원 · {selectedCharacter.characterName}"
-                : "선택된 파티원이 없습니다";
+            partyMemberLabel.text = $"편성 인원   {selectedParty.Count} / {maxPartySize}명";
             departButton.interactable = CanDepart;
 
             foreach (var button in characterButtons)
-                button.ShowSelection(button.Character == selectedCharacter);
+                button.ShowSelection(selectedParty.IndexOf(button), selectedParty.Count < maxPartySize);
         }
     }
 }

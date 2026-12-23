@@ -56,6 +56,7 @@ public class DiceTrayUI : MonoBehaviour
         _diceManager.OnDiceConsumed += HandleDiceConsumed;
         _diceManager.OnDiceCleared += HandleDiceCleared;
         _diceManager.OnDiceFaceChanged += HandleDiceFaceChanged;
+        _diceManager.OnDiceAdded += HandleDiceAdded;
     }
 
     private void OnDisable()
@@ -69,6 +70,7 @@ public class DiceTrayUI : MonoBehaviour
         _diceManager.OnDiceConsumed -= HandleDiceConsumed;
         _diceManager.OnDiceCleared -= HandleDiceCleared;
         _diceManager.OnDiceFaceChanged -= HandleDiceFaceChanged;
+        _diceManager.OnDiceAdded -= HandleDiceAdded;
     }
 
     // 외부(BattleController 또는 테스트 스크립트)에서 TryUseSkill 콜백을 연결
@@ -172,5 +174,24 @@ public class DiceTrayUI : MonoBehaviour
         {
             targetView.PlayFaceChangedAnimation();
         }
+    }
+
+    private void HandleDiceAdded(Dice addedDice)
+    {
+        if (addedDice == null || _diceViewPrefab == null || _diceContainer == null)
+        {
+            return;
+        }
+
+        int diceId = addedDice.GetId();
+        if (_spawnedViews.ContainsKey(diceId))
+        {
+            return;
+        }
+
+        DiceView view = Instantiate(_diceViewPrefab, _diceContainer);
+        view.Initialize(addedDice, _rootCanvas, HandleDropOnSlot);
+        view.PlayRollAnimation(0f);
+        _spawnedViews.Add(diceId, view);
     }
 }

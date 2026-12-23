@@ -12,17 +12,22 @@ namespace OZGL.Progression
 
         public Button Button { get; private set; }
         public CharacterData Character { get; private set; }
+        internal string DisplayName { get; private set; }
 
-        internal void Bind(CharacterData character, Action<CharacterData> onClicked)
+        internal void Bind(CharacterData character, string displayName, Action<PartyCharacterButton> onClicked)
         {
             Character = character;
+            DisplayName = displayName;
             Button = GetComponent<Button>();
-            Button.onClick.AddListener(() => onClicked(Character));
+            Button.onClick.AddListener(() => onClicked(this));
         }
 
-        internal void ShowSelection(bool selected)
+        internal void ShowSelection(int partyIndex, bool hasRoom)
         {
-            label.text = selected ? $"{Character.characterName} · 편성됨" : Character.characterName;
+            bool selected = partyIndex >= 0;
+            Button.interactable = selected || hasRoom;
+            label.text = selected ? $"{partyIndex + 1}번   ·   {DisplayName}   ·   편성됨" : DisplayName;
+            label.color = selected ? RouteView.Gold : hasRoom ? new Color32(255, 239, 217, 255) : RouteView.Muted;
         }
     }
 }
