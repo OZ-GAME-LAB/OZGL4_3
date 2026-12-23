@@ -114,6 +114,20 @@ public class EnemyController : MonoBehaviour
         return combat != null && combat.TryGetIntent(turnNumber, targetId, out intent);
     }
 
+    public bool TryGetIntents(int turnNumber, List<EnemyIntent> result)
+    {
+        if (result == null)
+            return false;
+
+        if (combat == null)
+        {
+            result.Clear();
+            return false;
+        }
+
+        return combat.TryGetIntents(turnNumber, result);
+    }
+
     /// <summary>
     /// 행동 종료 후 호출(패턴 변경)
     /// </summary>
@@ -130,13 +144,28 @@ public class EnemyController : MonoBehaviour
     /// <param name="intent"> 다음 행동 </param>
     public void ShowIntent(EnemyIntent intent)
     {
+        //if (stats == null || stats.IsDead)
+        //{
+        //    ClearIntent();
+        //    return;
+        //}
+
+        //intentView?.Show(intent);
+    }
+
+    /// <summary>
+    /// 예고 표시
+    /// </summary>
+    /// <param name="intents"> 다음 행동 리스트 </param>
+    public void ShowIntents(List<EnemyIntent> intents)
+    {
         if (stats == null || stats.IsDead)
         {
             ClearIntent();
             return;
         }
 
-        intentView?.Show(intent);
+        intentView?.Show(intents);
     }
 
     public void ClearIntent()
@@ -193,10 +222,10 @@ public class EnemyController : MonoBehaviour
         OnIntentRefreshRequested?.Invoke(this);
     }
 
-    public EnemyTargetType GetTargetType()
-    {
-        return combat != null ? combat.GetTargetType() : EnemyTargetType.Front;
-    }
+    //public EnemyTargetType GetTargetType()
+    //{
+    //    return combat != null ? combat.GetTargetType() : EnemyTargetType.Front;
+    //}
 
     protected virtual void OnDestroy()
     {

@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b9e7dcbffd12d1f44ba7ba9bde81c361, type: 3}
-  m_Name: Test_Encounter_Pool
+  m_Name: Encounter_Pool_Test
   m_EditorClassIdentifier: Assembly-CSharp::EnemyEncounterPoolData
   encounters:
   - {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}

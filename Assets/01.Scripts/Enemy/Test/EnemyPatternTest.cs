@@ -109,19 +109,6 @@ namespace EnemyTesting
             template.name = templateName;
             template.SetActive(false);
 
-            // 복원 시 CombatHealthView가 다시 만드는 체력 텍스트는 복사본에서 제거합니다.
-            foreach (CombatHealthView view in template.GetComponentsInChildren<CombatHealthView>(true))
-            {
-                Transform label = view.transform.Find("HP Text");
-                if (label == null)
-                    continue;
-
-                if (Application.isPlaying)
-                    Destroy(label.gameObject);
-                else
-                    DestroyImmediate(label.gameObject);
-            }
-
             return template;
         }
 

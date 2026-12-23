@@ -8,7 +8,8 @@ public static class EnemyActionExecutor
         {
             { EnemyActionType.Attack, new AttackPattern() },
             { EnemyActionType.Defend, new DefendPattern() },
-            { EnemyActionType.Buff, new IncreaseAttackPattern() }
+            { EnemyActionType.Buff, new IncreaseAttackPattern() },
+            { EnemyActionType.Debuff, new DebuffPattern() }
         };
 
     public static UniTask<bool> Execute(EnemyIntent intent, BattleUnit source, BattleUnit target, CancellationToken ctk)
