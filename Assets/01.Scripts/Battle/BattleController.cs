@@ -13,6 +13,7 @@ public class BattleController : MonoBehaviour
     [SerializeField] private DiceManager diceManager;
     [SerializeField] private DiceTrayUI diceTrayUI;
     [SerializeField] private PartyPanelView skillPanel;
+    [SerializeField] private CharacterView[] characterViews;
 
     private readonly List<(BattleUnit Unit, PartyMember Member)> playerParty = new();
     private readonly List<EnemyController> enemies = new();
@@ -283,6 +284,8 @@ public class BattleController : MonoBehaviour
 
         diceManager.ClearDice();
 
+        InitializeCharacterViews();
+
         StartPlayerTurn();
 
         if (State == BattleState.Initializing)
@@ -374,6 +377,63 @@ public class BattleController : MonoBehaviour
         var player = playerParty[currentPlayerIndex];
 
         skillPanel.Show(player.Member.Data, player.Unit.CurrentHP, player.Member.Slots);
+    }
+
+    private void InitializeCharacterViews()
+    {
+        if (characterViews == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < characterViews.Length; i++)
+        {
+            CharacterView view = characterViews[i];
+
+            if (view == null)
+            {
+                continue;
+            }
+
+            if (i >= playerParty.Count)
+            {
+                view.gameObject.SetActive(false);
+                continue;
+            }
+
+            var player = playerParty[i];
+
+            view.gameObject.SetActive(true);
+
+            if (player.Member.Data.portrait != null)
+            {
+                view.SetPortrait(player.Member.Data.portrait);
+            }
+
+            view.SetHp(player.Unit.CurrentHP, player.Unit.MaxHP);
+        }
+    }
+
+    private void RefreshCharacterHp()
+    {
+        if (characterViews == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < playerParty.Count && i < characterViews.Length; i++)
+        {
+            CharacterView view = characterViews[i];
+
+            if (view == null)
+            {
+                continue;
+            }
+
+            BattleUnit unit = playerParty[i].Unit;
+
+            view.SetHp(unit.CurrentHP, unit.MaxHP);
+        }
     }
 
     private bool PrepareEnemyIntents()
@@ -834,6 +894,8 @@ public class BattleController : MonoBehaviour
         {
             player.Member.CurrentHp = player.Unit.CurrentHP;
         }
+
+        RefreshCharacterHp();
 
         if (!success)
         {
