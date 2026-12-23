@@ -11,7 +11,8 @@ public class PartyPanelView : MonoBehaviour
     public void Show(CharacterData data, int currentHp, IReadOnlyList<SkillSlot> slots)
     {
         if (nameText != null) nameText.text = data != null ? data.characterName : "";
-        if (hpText != null) hpText.text = data != null ? $"HP {currentHp} / {data.maxHp}" : "";
+        if (hpText != null) hpText.text = data != null ? HpText.Format(currentHp, data.maxHp) : "";
+
 
         for (int i = 0; i < slotViews.Length; i++)
         {
