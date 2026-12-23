@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace OZGL.Progression
@@ -9,6 +10,8 @@ namespace OZGL.Progression
         [SerializeField] private EnemyBaseData enemy;
         [SerializeField] private EnemyPatternData enemyPattern;
 
+        // 런에서 확정한 편성 순서. 기존 단일 캐릭터 전투에는 첫 번째 파티원을 전달한다.
+        public IReadOnlyList<RunPartyMember> PartyMembers => Run?.PartyMembers ?? System.Array.Empty<RunPartyMember>();
         public CharacterData Player => player;
         public int PlayerCurrentHp => RunPlayer?.CurrentHp ?? (player != null ? player.maxHp : 0);
         internal RunPartyMember RunPlayer { get; private set; }
@@ -35,7 +38,6 @@ namespace OZGL.Progression
             }
         }
 
-        // 현재 전투는 아군 한 명만 지원한다.
         internal BattleSetup ForRun(RunData run)
         {
             var setup = Instantiate(this);
