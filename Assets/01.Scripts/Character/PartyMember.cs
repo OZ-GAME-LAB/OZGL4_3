@@ -6,19 +6,26 @@ public class PartyMember
 
     public PartyMember(CharacterData data, int partyIndex)
     {
-        Data = data;
+        Data = data ?? throw new System.ArgumentNullException(nameof(data));
         CurrentHp = data.maxHp;
+
+        var skills = data.startingSkills;
         for (int i = 0; i < 4; i++)
         {
-            // slotId 규칙: partyIndex * 4 + slotIndex
             int slotId = partyIndex * 4 + i;
-            var skill = i < data.startingSkills.Count ? data.startingSkills[i] : null;
+            SkillData skill = skills != null && i < skills.Count ? skills[i] : null;
             Slots[i] = new SkillSlot(slotId, skill);
         }
     }
 
+
+    public TurnBuff Buff { get; } = new TurnBuff();
+
     public void ResetAllSlots()
     {
         foreach (var s in Slots) s.ResetForTurn();
+        Buff.Reset();
     }
+
+
 }
