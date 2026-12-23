@@ -127,6 +127,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1874647125357213497, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 2879837334766638969, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -167,9 +171,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2984052833049536717, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4945128119331072683, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5018484085665121006, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
       propertyPath: m_Name
       value: Enemy Spawner
+      objectReference: {fileID: 0}
+    - target: {fileID: 5199998842097093414, guid: 3a91203a0ece4cc46a7589b69c6bde09, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
