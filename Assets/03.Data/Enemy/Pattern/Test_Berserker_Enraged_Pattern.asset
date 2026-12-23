@@ -13,23 +13,35 @@ MonoBehaviour:
   m_Name: Test_Berserker_Enraged_Pattern
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPatternData
   actions:
-  - type: 2
-    targetId: 0
-    value: 2
-    count: 1
-    actionId: 0
-  - type: 0
-    targetId: 0
-    value: 3
-    count: 3
-    actionId: 0
-  - type: 0
-    targetId: 0
-    value: 8
-    count: 1
-    actionId: 0
-  - type: 1
-    targetId: 0
-    value: 2
-    count: 1
-    actionId: 0
+  - turnActions:
+    - type: 2
+      targetId: 0
+      value: 2
+      count: 1
+      actionId: 0
+      targetType: 0
+      debuffType: 0
+  - turnActions:
+    - type: 0
+      targetId: 0
+      value: 3
+      count: 3
+      actionId: 0
+      targetType: 0
+      debuffType: 0
+  - turnActions:
+    - type: 0
+      targetId: 0
+      value: 8
+      count: 1
+      actionId: 0
+      targetType: 0
+      debuffType: 0
+  - turnActions:
+    - type: 1
+      targetId: 0
+      value: 2
+      count: 1
+      actionId: 0
+      targetType: 0
+      debuffType: 0

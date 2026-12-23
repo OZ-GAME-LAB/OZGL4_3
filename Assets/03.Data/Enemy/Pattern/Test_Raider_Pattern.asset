@@ -13,21 +13,34 @@ MonoBehaviour:
   m_Name: Test_Raider_Pattern
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPatternData
   actions:
-  - type: 0
-    targetId: 0
-    value: 5
-    count: 1
-    actionId: 0
-    targetType: 1
-  - type: 0
-    targetId: 0
-    value: 2
-    count: 2
-    actionId: 0
-    targetType: 1
-  - type: 1
-    targetId: 0
-    value: 3
-    count: 1
-    actionId: 0
-    targetType: 0
+  - turnActions:
+    - type: 0
+      targetId: 0
+      value: 5
+      count: 1
+      actionId: 0
+      targetType: 1
+      debuffType: 0
+    - type: 3
+      targetId: 0
+      value: 3
+      count: 1
+      actionId: 0
+      targetType: 1
+      debuffType: 1
+  - turnActions:
+    - type: 0
+      targetId: 0
+      value: 2
+      count: 2
+      actionId: 0
+      targetType: 1
+      debuffType: 0
+  - turnActions:
+    - type: 1
+      targetId: 0
+      value: 3
+      count: 1
+      actionId: 0
+      targetType: 0
+      debuffType: 0
