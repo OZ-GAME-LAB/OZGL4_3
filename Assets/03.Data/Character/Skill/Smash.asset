@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Smash
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
   skillName: Smash
-  requiredFace: 4
+  requiredFace: 3
   effect:
     type: 0
     value: 10
