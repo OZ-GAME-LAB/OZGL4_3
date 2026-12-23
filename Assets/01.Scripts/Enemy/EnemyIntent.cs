@@ -8,6 +8,8 @@ public struct EnemyIntent
     public int actionId;
     public EnemyTargetType targetType;
 
+    public DebuffType debuffType;
+
     public EnemyIntent(EnemyActionType type, int targetId, float value, int count = 1)
     {
         this.type = type;
@@ -17,5 +19,7 @@ public struct EnemyIntent
         actionId = 0;
 
         targetType = EnemyTargetType.Front;
+
+        debuffType = DebuffType.None;
     }
 }

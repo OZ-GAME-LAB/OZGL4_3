@@ -4,46 +4,48 @@ using System.Collections.Generic;
 public class EnemyCombat
 {
     private readonly EnemyStats stats;
-    private readonly Queue<EnemyIntent> actionQueue = new Queue<EnemyIntent>();
+    //private readonly Queue<EnemyIntent> actionQueue = new Queue<EnemyIntent>();
+    private readonly Queue<EnemyTurnData> actionQueue = new();
 
     public int TurnNumber { get; private set; } = 1;
 
     private int currentActionId = 1;
     private bool hasIssuedIntent;
+    private bool issuedStun;
 
     private List<EnemyPhaseData> phases;
     private int nextPhaseIndex;
     private bool isStunned;
 
-    private EnemyActionType issuedActionType;
 
     public EnemyCombat(EnemyStats stats)
     {
         this.stats = stats;
     }
 
-    public void ResetActionCycle(List<EnemyIntent> actions, List<EnemyPhaseData> phaseData = null)
+    public void ResetActionCycle(List<EnemyTurnData> turns, List<EnemyPhaseData> phaseData = null)
     {
         phases = phaseData;
         nextPhaseIndex = 0;
         isStunned = false;
+        issuedStun = false;
               
 
         TurnNumber = 1;
 
-        ReplaceActionQueue(actions);
+        ReplaceActionQueue(turns);
         InvalidateIntent();
     }
 
-    private void ReplaceActionQueue(List<EnemyIntent> actions)
+    private void ReplaceActionQueue(List<EnemyTurnData> turns)
     {
         actionQueue.Clear();
 
-        if (actions == null)
+        if (turns == null)
             return;
 
-        foreach(EnemyIntent action in actions)
-            actionQueue.Enqueue(action);
+        foreach(EnemyTurnData turn in turns)
+            actionQueue.Enqueue(turn);
     }
 
     private void InvalidateIntent()
@@ -59,57 +61,131 @@ public class EnemyCombat
         if (stats == null || stats.IsDead || turnNumber < 1)
             return false;
 
+        //if (isStunned)
+        //{
+        //    intent = new EnemyIntent(EnemyActionType.Stunned, 0, 0f);
+
+        //    intent.actionId = currentActionId;
+
+        //    hasIssuedIntent = true;
+
+        //    return true;
+        //}
+
+        //if (actionQueue.Count == 0)
+        //    return false;
+
+        //EnemyIntent nextIntent = actionQueue.Peek();
+
+        //if (nextIntent.value < 0f)
+        //    return false;
+
+        //switch (nextIntent.type)
+        //{
+        //    case EnemyActionType.Attack:
+        //        if (nextIntent.count < 1)
+        //            return false;
+
+        //        float damage = nextIntent.value + stats.AttackBonus;
+
+        //        if (damage < 0f)
+        //            damage = 0f;
+
+        //        nextIntent.value = (int)(damage + 0.5f);
+
+        //        break;
+
+        //    case EnemyActionType.Defend:
+        //    case EnemyActionType.Buff:
+        //        break;
+
+        //    default:
+        //        return false;
+        //}
+
+        //nextIntent.targetId = targetId;
+        //nextIntent.actionId = currentActionId;
+
+        //intent = nextIntent;
+
+        //issuedActionType = nextIntent.type;
+        //hasIssuedIntent = true;
+
+        return true;
+    }
+
+    public bool TryGetIntents(int turnNumber, List<EnemyIntent> result)
+    {
+        if (result == null)
+            return false;
+
+        result.Clear();
+        hasIssuedIntent = false;
+
+        if (stats == null || stats.IsDead || turnNumber < 1)
+            return false;
+
         if (isStunned)
         {
-            intent = new EnemyIntent(EnemyActionType.Stunned, 0, 0f);
+            EnemyIntent stun = new(EnemyActionType.Stunned, -1, 0f);
 
-            intent.actionId = currentActionId;
+            stun.actionId = currentActionId;
+            result.Add(stun);
 
-            issuedActionType = EnemyActionType.Stunned;
+            issuedStun = true;
             hasIssuedIntent = true;
-
             return true;
         }
 
         if (actionQueue.Count == 0)
             return false;
 
-        EnemyIntent nextIntent = actionQueue.Peek();
+        EnemyTurnData turn = actionQueue.Peek();
 
-        if (nextIntent.value < 0f)
+        if (turn == null || turn.turnActions == null)
             return false;
 
-        switch (nextIntent.type)
+        if(turn.turnActions.Count == 0)
+            return false;
+
+        float attackBonus = stats.AttackBonus;
+
+        foreach (EnemyIntent action in turn.turnActions)
         {
-            case EnemyActionType.Attack:
-                if (nextIntent.count < 1)
-                    return false;
+            EnemyIntent intent = action;
 
-                float damage = nextIntent.value + stats.AttackBonus;
+            bool invalidValue = intent.value < 0f || float.IsNaN(intent.value) || float.IsInfinity(intent.value);
 
-                if (damage < 0f)
-                    damage = 0f;
-
-                nextIntent.value = (int)(damage + 0.5f);
-
-                break;
-
-            case EnemyActionType.Defend:
-            case EnemyActionType.Buff:
-                break;
-
-            default:
+            if (invalidValue)
+            {
+                result.Clear();
                 return false;
+            }
+
+            switch (intent.type)
+            {
+                case EnemyActionType.Attack:
+                    float damage = intent.value + attackBonus;
+
+                    if (damage < 0f)
+                        damage = 0f;
+
+                    intent.value = (int)(damage + 0.5f);
+                    break;
+
+                case EnemyActionType.Buff:
+                    attackBonus += intent.value;
+                    break;
+            }
+
+            intent.targetId = -1;
+            intent.actionId = currentActionId;
+
+            result.Add(intent);
         }
 
-        nextIntent.targetId = targetId;
-        nextIntent.actionId = currentActionId;
-
-        intent = nextIntent;
-
-        issuedActionType = nextIntent.type;
+        issuedStun = false;
         hasIssuedIntent = true;
-
         return true;
     }
 
@@ -118,7 +194,7 @@ public class EnemyCombat
         if (!hasIssuedIntent || actionId != currentActionId)
             return false;
 
-        if (issuedActionType == EnemyActionType.Stunned)
+        if (issuedStun)
         {
             if (!isStunned)
                 return false;
@@ -169,7 +245,10 @@ public class EnemyCombat
             if (hpRatio > phase.hpThreshold)
                 break;
 
-            if (phase.pattern == null || phase.pattern.actions == null || phase.pattern.actions.Count == 0)
+            if (phase.pattern == null)
+                break;
+
+            if (phase.pattern.actions == null || phase.pattern.actions.Count == 0)
                 break;
 
             ReplaceActionQueue(phase.pattern.actions);
@@ -187,11 +266,11 @@ public class EnemyCombat
         return changed;
     }
 
-    public EnemyTargetType GetTargetType()
-    {
-        if (isStunned || actionQueue.Count == 0)
-            return EnemyTargetType.Front;
+    //public EnemyTargetType GetTargetType()
+    //{
+    //    if (isStunned || actionQueue.Count == 0)
+    //        return EnemyTargetType.Front;
 
-        return actionQueue.Peek().targetType;
-    }
+    //    return actionQueue.Peek().targetType;
+    //}
 }
