@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ namespace OZGL.Progression
         {
             stageNumber.text = $"스테이지  {run.CurrentStage:00}";
             stageName.text = run.Stage.StageName;
-            partyMember.text = run.PartyMembers[0].Data.characterName;
+            partyMember.text = string.Join("\n", run.PartyMembers.Select(member => member.DisplayName));
             route.DrawMap(run, enter);
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +21,8 @@ namespace OZGL.Progression
             if (!victory)
                 result.color = new Color32(251, 156, 133, 255);
 
-            summary.text = $"{run.PartyMembers[0].Data.characterName}     /     전투 승리  {run.ClearedNodeIds.Count - 1}회";
+            string party = string.Join("   ·   ", run.PartyMembers.Select(member => member.DisplayName));
+            summary.text = $"{party}\n전투 승리  {run.ClearedNodeIds.Count - 1}회";
             returnButton.onClick.AddListener(() => returnToParty());
             returnButton.Select();
         }
