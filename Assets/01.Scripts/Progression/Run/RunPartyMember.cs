@@ -6,6 +6,7 @@ namespace OZGL.Progression
     public sealed class RunPartyMember
     {
         public CharacterData Data { get; }
+        public string DisplayName { get; internal set; }
         public int CurrentHp { get; private set; }
 
         internal RunPartyMember(CharacterData data)
@@ -14,6 +15,7 @@ namespace OZGL.Progression
                 throw new ArgumentException("파티원에게 유효한 캐릭터와 최대 HP가 필요합니다.", nameof(data));
 
             Data = data;
+            DisplayName = data.characterName;
             CurrentHp = data.maxHp;
         }
 
