@@ -692,7 +692,7 @@ public class BattleController : MonoBehaviour
                 return false;
             }
 
-            if (!ApplySkillEffect(effect, player.Unit))
+            if (!ApplySkillEffect(effect, player.Unit, player.Member))
             {
                 return false;
             }
@@ -706,9 +706,9 @@ public class BattleController : MonoBehaviour
         return false;
     }
 
-    private bool ApplySkillEffect(SkillEffect effect, BattleUnit caster)
+    private bool ApplySkillEffect(SkillEffect effect, BattleUnit caster, PartyMember member)
     {
-        if (effect == null || effect.value <= 0 || caster == null || caster.IsDead)
+        if (effect == null || effect.value <= 0 || caster == null || caster.IsDead || member == null)
         {
             return false;
         }
@@ -716,10 +716,15 @@ public class BattleController : MonoBehaviour
         switch (effect.type)
         {
             case SkillEffectType.Attack:
-                return ApplyDamageToEnemy(GetFrontLivingEnemy(), effect.value);
+                int damage = member.Buff.ApplyToAttack(effect.value);
+                return ApplyDamageToEnemy(GetFrontLivingEnemy(), damage);
 
             case SkillEffectType.Defense:
                 caster.AddBlock(effect.value);
+                return true;
+
+            case SkillEffectType.AttackBoost:
+                member.Buff.AddAttackBonus(effect.value);
                 return true;
 
             default:
