@@ -29,6 +29,7 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     private Dice _dice;
 
 
+
     // 슬롯에 드롭됐을 때 (diceId, slotId) -> 스킬 발동 성공 여부(bool)를 호출할 콜백
     private Func<int, int, bool> _onDropOnSlot;
 
