@@ -13,9 +13,12 @@ MonoBehaviour:
   m_Name: Char_Hero
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: hero
-  maxHp: 30
+  maxHp: 100
   startingSkills:
   - {fileID: 11400000, guid: 88956b467753f6645a432a3cbe73cd06, type: 2}
   - {fileID: 11400000, guid: f01c8edde6087ac408e80a9ed3d4fe13, type: 2}
   - {fileID: 11400000, guid: 4cd69163995b68345a5d7c684d9ab7c7, type: 2}
+  - {fileID: 11400000, guid: e0d1a10c0be27d24a81045fc294acfbc, type: 2}
+  - {fileID: 11400000, guid: d86db9b5e4fab804b8616e3bfc4da1ad, type: 2}
+  - {fileID: 11400000, guid: be2584ba5ee5829498eaa11148b2aaa0, type: 2}
   portrait: {fileID: 0}

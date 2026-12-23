@@ -19,8 +19,13 @@ public class PartyMember
     }
 
 
+    public TurnBuff Buff { get; } = new TurnBuff();
+
     public void ResetAllSlots()
     {
         foreach (var s in Slots) s.ResetForTurn();
+        Buff.Reset();
     }
+
+
 }

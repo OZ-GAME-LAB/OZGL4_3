@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
+public enum SkillEffectType { Attack, Defense, Heal, AttackBoost }
 
-public enum SkillEffectType { Attack, Defense }
 
 [Serializable]
 public class SkillEffect
@@ -18,3 +18,4 @@ public class SkillData : ScriptableObject
     [Range(0, 6)] public int requiredFace;
     public SkillEffect effect;
 }
+
