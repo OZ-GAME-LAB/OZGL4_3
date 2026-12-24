@@ -460,6 +460,7 @@ MonoBehaviour:
   battleEntryPoint: {fileID: 1652364487}
   enemyController: {fileID: 1104987947}
   enemySpawner: {fileID: 113694848}
+  debuffSettings: {fileID: 11400000, guid: 625d3e5195fb92348acc1ecb6eca4d3a, type: 2}
   diceManager: {fileID: 128092975}
   diceTrayUI: {fileID: 1596257570}
   skillPanel: {fileID: 715165318}

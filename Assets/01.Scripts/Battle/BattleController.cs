@@ -10,6 +10,7 @@ public class BattleController : MonoBehaviour
     [SerializeField] private BattleEntryPoint battleEntryPoint;
     [SerializeField] private EnemyController enemyController;
     [SerializeField] private EnemySpawner enemySpawner;
+    [SerializeField] private DebuffSettingsData debuffSettings;
     [SerializeField] private DiceManager diceManager;
     [SerializeField] private DiceTrayUI diceTrayUI;
     [SerializeField] private PartyPanelView skillPanel;
@@ -128,6 +129,8 @@ public class BattleController : MonoBehaviour
             }
 
             BattleUnit player = new BattleUnit(i, characterData.maxHp, currentHp, 0, 0f, 1f);
+            player.InitializeDebuffs(debuffSettings);
+
             PartyMember member = new PartyMember(characterData, i);
             member.CurrentHp = player.CurrentHP;
 
@@ -506,7 +509,7 @@ public class BattleController : MonoBehaviour
                 return false;
             }
 
-            if (intent.type == EnemyActionType.Attack && intent.targetType != EnemyTargetType.All)
+            if (TargetsPlayer(intent) && intent.targetType != EnemyTargetType.All)
             {
                 BattleUnit target = GetEnemyTarget(intent.targetType);
 
@@ -557,6 +560,11 @@ public class BattleController : MonoBehaviour
         enemy.ShowIntents(intentBuffer);
     }
 
+    private static bool TargetsPlayer(EnemyIntent intent)
+    {
+        return intent.type == EnemyActionType.Attack || intent.type == EnemyActionType.Debuff;
+    }
+
     private bool IsValidEnemyIntent(EnemyIntent intent)
     {
         if (intent.value < 0f || float.IsNaN(intent.value) || float.IsInfinity(intent.value))
@@ -564,10 +572,34 @@ public class BattleController : MonoBehaviour
             return false;
         }
 
+        if (TargetsPlayer(intent) && intent.targetType != EnemyTargetType.Front && intent.targetType != EnemyTargetType.Rear && intent.targetType != EnemyTargetType.All)
+        {
+            return false;
+        }
+
         switch (intent.type)
         {
             case EnemyActionType.Attack:
-                return intent.count > 0 && (intent.targetType == EnemyTargetType.Front || intent.targetType == EnemyTargetType.Rear || intent.targetType == EnemyTargetType.All);
+                return intent.count > 0;
+
+            case EnemyActionType.Debuff:
+                if (intent.debuffType != DebuffType.Vulnerable && intent.debuffType != DebuffType.Weak)
+                {
+                    return false;
+                }
+
+                if (intent.count != 1 || intent.value < 1f || (double)intent.value > int.MaxValue || intent.value % 1f != 0f)
+                {
+                    return false;
+                }
+
+                if (debuffSettings == null)
+                {
+                    Debug.LogError("BattleController의 Debuff Settings에 디버프 설정 에셋을 연결하세요.");
+                    return false;
+                }
+
+                return true;
 
             case EnemyActionType.Defend:
             case EnemyActionType.Buff:
@@ -746,7 +778,7 @@ public class BattleController : MonoBehaviour
         switch (effect.type)
         {
             case SkillEffectType.Attack:
-                int damage = member.Buff.ApplyToAttack(effect.value);
+                int damage = caster.GetAttackDamage(member.Buff.ApplyToAttack(effect.value));
                 return ApplyDamageToEnemy(GetFrontLivingEnemy(), damage);
 
             case SkillEffectType.Defense:
@@ -764,9 +796,14 @@ public class BattleController : MonoBehaviour
 
     private bool ApplyDamageToEnemy(EnemyController enemy, int damage)
     {
-        if (enemy == null || damage <= 0 || !enemyUnits.TryGetValue(enemy, out BattleUnit target) || target.IsDead)
+        if (enemy == null || damage < 0 || !enemyUnits.TryGetValue(enemy, out BattleUnit target) || target.IsDead)
         {
             return false;
+        }
+
+        if (damage == 0)
+        {
+            return true;
         }
 
         target.TakeDamage(damage);
@@ -810,6 +847,8 @@ public class BattleController : MonoBehaviour
         {
             return;
         }
+
+        playerParty[currentPlayerIndex].Unit.EndPlayerTurnDebuffs();
 
         int nextIndex = currentPlayerIndex + 1;
         currentPlayerIndex = -1;
@@ -894,7 +933,7 @@ public class BattleController : MonoBehaviour
             EnemyIntent intent = intents[i];
             BattleUnit target = null;
 
-            if (intent.type == EnemyActionType.Attack && intent.targetType != EnemyTargetType.All)
+            if (TargetsPlayer(intent) && intent.targetType != EnemyTargetType.All)
             {
                 target = GetLivingPlayerById(intent.targetId);
 
@@ -957,7 +996,7 @@ public class BattleController : MonoBehaviour
         {
             EnemyIntent intent = intents[i];
 
-            if (intent.type == EnemyActionType.Attack && intent.targetType == intents[startIndex].targetType)
+            if (TargetsPlayer(intent) && intent.targetType == intents[startIndex].targetType)
             {
                 intent.targetId = targetId;
                 intents[i] = intent;
@@ -969,7 +1008,7 @@ public class BattleController : MonoBehaviour
 
     private async UniTask<bool> ExecuteEnemyAction(EnemyIntent intent, BattleUnit source, BattleUnit target, CancellationToken ctk)
     {
-        if (intent.type != EnemyActionType.Attack || intent.targetType != EnemyTargetType.All)
+        if (!TargetsPlayer(intent) || intent.targetType != EnemyTargetType.All)
         {
             return await EnemyActionExecutor.Execute(intent, source, target, ctk);
         }
@@ -1007,6 +1046,11 @@ public class BattleController : MonoBehaviour
         if (CheckBattleEnd())
         {
             return;
+        }
+
+        foreach (var player in playerParty)
+        {
+            player.Unit.EndEnemyTurnDebuffs();
         }
 
         StartPlayerTurn();
@@ -1056,6 +1100,11 @@ public class BattleController : MonoBehaviour
         }
 
         enemyIntents.Clear();
+
+        foreach (var player in playerParty)
+        {
+            player.Unit.ClearDebuffs();
+        }
 
         diceManager.ClearDice();
 
