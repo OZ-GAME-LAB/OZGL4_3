@@ -2,6 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum EnemyGrade
+{
+    Normal = 0,
+    Elite,
+    Boss
+}
+
 public class EnemyController : MonoBehaviour
 {
     [Header("적 데이터")]
@@ -41,6 +48,11 @@ public class EnemyController : MonoBehaviour
         combat = new EnemyCombat(stats);
 
         ResetPattern();
+    }
+
+    public virtual void InitializeAllies(List<EnemyController> allies) 
+    {
+    
     }
 
     public void ResetPattern()
@@ -107,14 +119,7 @@ public class EnemyController : MonoBehaviour
     /// 다음 행동 정보 조회 시도
     /// </summary>
     /// <returns></returns>
-    public bool TryGetIntent(int turnNumber, int targetId, out EnemyIntent intent)
-    {
-        intent = default;
-
-        return combat != null && combat.TryGetIntent(turnNumber, targetId, out intent);
-    }
-
-    public bool TryGetIntents(int turnNumber, List<EnemyIntent> result)
+    public virtual bool TryGetIntents(int turnNumber, List<EnemyIntent> result)
     {
         if (result == null)
             return false;
@@ -128,6 +133,11 @@ public class EnemyController : MonoBehaviour
         return combat.TryGetIntents(turnNumber, result);
     }
 
+    protected void RequestIntentRefresh()
+    {
+        OnIntentRefreshRequested?.Invoke(this);
+    }
+
     /// <summary>
     /// 행동 종료 후 호출(패턴 변경)
     /// </summary>
@@ -137,21 +147,6 @@ public class EnemyController : MonoBehaviour
         return combat != null && combat.CompleteAction(actionId);
     }
     #endregion
-
-    /// <summary>
-    /// 예고 표시
-    /// </summary>
-    /// <param name="intent"> 다음 행동 </param>
-    public void ShowIntent(EnemyIntent intent)
-    {
-        //if (stats == null || stats.IsDead)
-        //{
-        //    ClearIntent();
-        //    return;
-        //}
-
-        //intentView?.Show(intent);
-    }
 
     /// <summary>
     /// 예고 표시

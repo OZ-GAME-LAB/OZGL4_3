@@ -27,8 +27,8 @@ public class DebuffPattern : EnemyActionPattern
 
         int debuffTime = (int)intent.value;
 
-        //bool success = target.TryApplyDebuff(intent.debuffType, debuffTime);
+        bool success = target.TryApplyDebuff(intent.debuffType, debuffTime);
 
-        return UniTask.FromResult(true);
+        return UniTask.FromResult(success);
     }
 }

@@ -7,9 +7,6 @@ public class EnemyIntentView : MonoBehaviour
 {
     [SerializeField] private TextMeshPro label;
 
-    private bool hasValue;
-    private EnemyIntent shownIntent;
-
     private readonly StringBuilder intentBuilder = new(128);
     private readonly List<EnemyIntent> shownIntents = new(4);
 
@@ -53,10 +50,7 @@ public class EnemyIntentView : MonoBehaviour
                 intentBuilder.Append(intent.value);
 
                 if (intent.count > 1)
-                {
-                    intentBuilder.Append("x");
-                    intentBuilder.Append(intent.count);
-                }
+                    AppendCount(intent);
                 break;
 
             case EnemyActionType.Defend:
@@ -70,19 +64,7 @@ public class EnemyIntentView : MonoBehaviour
                 break;
 
             case EnemyActionType.Debuff:
-                if (intent.debuffType == DebuffType.Vulnerable)
-                {
-                    intentBuilder.Append("취약 ");
-                    intentBuilder.Append((int)intent.value);
-
-                    if (intent.count > 1)
-                    {
-                        intentBuilder.Append("x");
-                        intentBuilder.Append(intent.count); 
-                    }
-                }
-                else 
-                    intentBuilder.Append("미지원 디버프");
+                AppendDebuff(intent);
                 break;
 
             case EnemyActionType.Stunned:
@@ -111,6 +93,24 @@ public class EnemyIntentView : MonoBehaviour
 
         intentBuilder.Append(intent.targetId);
         intentBuilder.Append(": ");
+    }
+
+    private void AppendDebuff(EnemyIntent intent)
+    {
+        AppendTarget(intent);
+
+        intentBuilder.Append(DebuffText.GetName(intent.debuffType));
+        intentBuilder.Append(' ');
+        intentBuilder.Append(intent.value);
+
+        if (intent.count > 1)
+            AppendCount(intent);
+    }
+
+    private void AppendCount(EnemyIntent intent)
+    {
+        intentBuilder.Append("x");
+        intentBuilder.Append(intent.count);
     }
 
     private bool IsSameDisplay(List<EnemyIntent> intents)

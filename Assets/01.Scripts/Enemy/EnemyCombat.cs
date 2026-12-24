@@ -17,6 +17,7 @@ public class EnemyCombat
     private int nextPhaseIndex;
     private bool isStunned;
 
+    private int remainingFirstTurns;
 
     public EnemyCombat(EnemyStats stats)
     {
@@ -30,6 +31,7 @@ public class EnemyCombat
         isStunned = false;
         issuedStun = false;
               
+        remainingFirstTurns = 0;
 
         TurnNumber = 1;
 
@@ -52,66 +54,6 @@ public class EnemyCombat
     {
         currentActionId++;
         hasIssuedIntent = false;
-    }
-
-    public bool TryGetIntent(int turnNumber, int targetId, out EnemyIntent intent)
-    {
-        intent = default;
-
-        if (stats == null || stats.IsDead || turnNumber < 1)
-            return false;
-
-        //if (isStunned)
-        //{
-        //    intent = new EnemyIntent(EnemyActionType.Stunned, 0, 0f);
-
-        //    intent.actionId = currentActionId;
-
-        //    hasIssuedIntent = true;
-
-        //    return true;
-        //}
-
-        //if (actionQueue.Count == 0)
-        //    return false;
-
-        //EnemyIntent nextIntent = actionQueue.Peek();
-
-        //if (nextIntent.value < 0f)
-        //    return false;
-
-        //switch (nextIntent.type)
-        //{
-        //    case EnemyActionType.Attack:
-        //        if (nextIntent.count < 1)
-        //            return false;
-
-        //        float damage = nextIntent.value + stats.AttackBonus;
-
-        //        if (damage < 0f)
-        //            damage = 0f;
-
-        //        nextIntent.value = (int)(damage + 0.5f);
-
-        //        break;
-
-        //    case EnemyActionType.Defend:
-        //    case EnemyActionType.Buff:
-        //        break;
-
-        //    default:
-        //        return false;
-        //}
-
-        //nextIntent.targetId = targetId;
-        //nextIntent.actionId = currentActionId;
-
-        //intent = nextIntent;
-
-        //issuedActionType = nextIntent.type;
-        //hasIssuedIntent = true;
-
-        return true;
     }
 
     public bool TryGetIntents(int turnNumber, List<EnemyIntent> result)
@@ -208,8 +150,16 @@ public class EnemyCombat
         {
             if (actionQueue.Count == 0)
                 return false;
-            
-            actionQueue.Enqueue(actionQueue.Dequeue());
+
+            if (remainingFirstTurns > 0)
+            {
+                remainingFirstTurns--;
+
+                if (remainingFirstTurns == 0)
+                    actionQueue.Dequeue();
+            }
+            else
+                actionQueue.Enqueue(actionQueue.Dequeue());
         }
 
         TurnNumber++;
@@ -248,25 +198,45 @@ public class EnemyCombat
             if (hpRatio > phase.hpThreshold)
                 break;
 
-            if (phase.pattern == null)
+            if (!TryChangePhase(phase))
                 break;
-
-            if (phase.pattern.actions == null || phase.pattern.actions.Count == 0)
-                break;
-
-            ReplaceActionQueue(phase.pattern.actions);
-
-            if (phase.stunOnTransition)
-                isStunned = true;
 
             nextPhaseIndex++;
             changed = true;
         }
 
-        if (changed)
-            InvalidateIntent();
-
         return changed;
+    }
+
+    public bool TryChangePhase(EnemyPhaseData phase, int transitionCount = 1)
+    {
+        if (stats == null || stats.IsDead || phase == null)
+            return false;
+
+        if (phase.pattern == null || phase.pattern.actions == null)
+            return false;
+
+        List<EnemyTurnData> turns = phase.pattern.actions;
+
+        if (turns.Count == 0)
+            return false;
+
+        // 첫 턴을 제거한 뒤에도 반복할 행동이 있어야 함
+        if (phase.firstTurnOnlyOnce && turns.Count < 2)
+            return false;
+
+        if (transitionCount < 1)
+            return false;
+
+        ReplaceActionQueue(turns);
+
+        remainingFirstTurns = phase.firstTurnOnlyOnce ? remainingFirstTurns + transitionCount : 0;
+
+        if (phase.stunOnTransition)
+            isStunned = true;
+
+        InvalidateIntent();
+        return true;
     }
 
     public EnemyTargetType GetTargetType()

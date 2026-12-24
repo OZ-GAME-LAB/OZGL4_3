@@ -46,14 +46,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 1219177355498174867}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9918ede9bab42594ea79446c510a2da1, type: 3}
+  m_Script: {fileID: 11500000, guid: f66e1470f133b524996f0c175a80ecbe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TestEnemyController
+  m_EditorClassIdentifier: Assembly-CSharp::Elite_Trio
   data: {fileID: 11400000, guid: 56a52917efd142044b3bc1114166d0cb, type: 2}
-  patternData: {fileID: 11400000, guid: 7bfa7ba5a4944e84bbd57441f11d4bf1, type: 2}
+  patternData: {fileID: 11400000, guid: 804c8e4014a7a364b9b722085dbd5887, type: 2}
   intentView: {fileID: 5513643540185021453}
-  phasePatternData: {fileID: 11400000, guid: a5f34ae8784382048ac89a2489ff44f6, type: 2}
-  healthFont: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
+  phasePatternData: {fileID: 0}
+  memberId: 2
+  partnerAId: 0
+  afterPartnerA:
+    hpThreshold: 0
+    stunOnTransition: 0
+    pattern: {fileID: 11400000, guid: 2a2687f229f5ddc47a22fae343524b51, type: 2}
+    firstTurnOnlyOnce: 1
+  afterPartnerB:
+    hpThreshold: 0
+    stunOnTransition: 0
+    pattern: {fileID: 11400000, guid: fbf31317e66e6c5428110592e449e383, type: 2}
+    firstTurnOnlyOnce: 1
+  afterBoth:
+    hpThreshold: 0
+    stunOnTransition: 0
+    pattern: {fileID: 11400000, guid: 4e84af71dc6c89443b4db8112c322847, type: 2}
+    firstTurnOnlyOnce: 1
+  healthView: {fileID: 810000000000000010}
 --- !u!114 &5513643540185021453
 MonoBehaviour:
   m_ObjectHideFlags: 0
