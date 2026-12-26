@@ -16,7 +16,10 @@ public static class IntegratedBattleTestSceneBuilder
 {
     private const string TestFolderPath = "Assets/01.Scripts/Dice/TEST";
     private const string TestDataFolderPath = "Assets/01.Scripts/Dice/TEST/Data";
+    private const string OfficialDicePrefabPath = "Assets/02.Prefabs/Dice/DiceView.prefab";
     private const string DicePrefabPath = "Assets/01.Scripts/Dice/TEST/DiceView_Test.prefab";
+    private const string ItemSlotPrefabPath = "Assets/02.Prefabs/Item/ItemSlotUI.prefab";
+    private const string ItemDatabasePath = "Assets/03.Data/Item/ItemDatabase.asset";
     private const string IntegratedScenePath = "Assets/01.Scripts/Dice/TEST/DiceIntegratedBattleTest.unity";
 
     private const string KoreanFontPath = "Assets/03.Data/Fonts/Pretendard/Pretendard-Regular SDF.asset";
@@ -140,6 +143,21 @@ public static class IntegratedBattleTestSceneBuilder
         GameObject diceManagerObj = new GameObject("DiceManager");
         DiceManager diceManager = diceManagerObj.AddComponent<DiceManager>();
 
+        // 8-2. ItemManager 생성 및 정식 ItemDatabase 연결
+        ItemDatabase itemDatabase = AssetDatabase.LoadAssetAtPath<ItemDatabase>(ItemDatabasePath);
+        if (itemDatabase == null)
+        {
+            itemDatabase = FindFirstAsset<ItemDatabase>();
+        }
+
+        GameObject itemManagerObj = new GameObject("ItemManager");
+        ItemManager itemManager = itemManagerObj.AddComponent<ItemManager>();
+        SerializedObject itemManagerSO = new SerializedObject(itemManager);
+        itemManagerSO.FindProperty("_itemDatabase").objectReferenceValue = itemDatabase;
+        itemManagerSO.FindProperty("_diceManager").objectReferenceValue = diceManager;
+        itemManagerSO.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(itemManager);
+
         // 9. BattleController 생성
         GameObject battleControllerObj = new GameObject("BattleController");
         BattleController battleController = battleControllerObj.AddComponent<BattleController>();
@@ -149,13 +167,13 @@ public static class IntegratedBattleTestSceneBuilder
             "DiceTrayPanel",
             canvasObj.transform,
             new Vector2(-560f, -260f),
-            new Vector2(520f, 260f),
+            new Vector2(540f, 260f),
             new Color(0.18f, 0.14f, 0.11f, 0.95f)
         );
 
         HorizontalLayoutGroup layoutGroup = trayPanel.AddComponent<HorizontalLayoutGroup>();
         layoutGroup.childAlignment = TextAnchor.MiddleCenter;
-        layoutGroup.spacing = 24f;
+        layoutGroup.spacing = 14f;
         layoutGroup.childControlWidth = false;
         layoutGroup.childControlHeight = false;
         layoutGroup.childForceExpandWidth = false;
@@ -216,8 +234,53 @@ public static class IntegratedBattleTestSceneBuilder
         // 12. 통합 테스트 러너 생성 및 연결
         GameObject runnerObj = new GameObject("IntegratedBattleTestRunner");
         IntegratedBattleTestRunner runner = runnerObj.AddComponent<IntegratedBattleTestRunner>();
-        runner.Setup(battleController, diceManager, enemyController, testSetup, skillSlotViews, specialDicePool, hudText, resultText);
+        runner.Setup(battleController, diceManager, itemManager, enemyController, testSetup, skillSlotViews, specialDicePool, hudText, resultText);
         EditorUtility.SetDirty(runner);
+
+        // 12-2. 중앙 중단: 아이템 바 (ItemBarUI) 및 테스트 아이템 보충 버튼
+        CreateUIText(
+            "ItemBarTitleText",
+            canvasObj.transform,
+            "아이템 바 (클릭하여 사용)",
+            24,
+            new Vector2(200f, 34f),
+            new Vector2(460f, 36f)
+        );
+
+        GameObject itemBarPanel = CreatePanel(
+            "ItemBarPanel",
+            canvasObj.transform,
+            new Vector2(200f, -40f),
+            new Vector2(760f, 104f),
+            new Color(0.14f, 0.14f, 0.20f, 0.92f)
+        );
+
+        HorizontalLayoutGroup itemLayoutGroup = itemBarPanel.AddComponent<HorizontalLayoutGroup>();
+        itemLayoutGroup.childAlignment = TextAnchor.MiddleCenter;
+        itemLayoutGroup.spacing = 16f;
+        itemLayoutGroup.childControlWidth = false;
+        itemLayoutGroup.childControlHeight = false;
+        itemLayoutGroup.childForceExpandWidth = false;
+        itemLayoutGroup.childForceExpandHeight = false;
+
+        ItemSlotUI itemSlotPrefab = AssetDatabase.LoadAssetAtPath<ItemSlotUI>(ItemSlotPrefabPath);
+        ItemBarUI itemBarUI = itemBarPanel.AddComponent<ItemBarUI>();
+        SerializedObject itemBarSO = new SerializedObject(itemBarUI);
+        itemBarSO.FindProperty("_itemManager").objectReferenceValue = itemManager;
+        itemBarSO.FindProperty("_slotPrefab").objectReferenceValue = itemSlotPrefab;
+        itemBarSO.FindProperty("_slotContainer").objectReferenceValue = itemBarPanel.transform;
+        itemBarSO.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(itemBarUI);
+
+        Button grantItemsButton = CreateButton(
+            "GrantTestItemsButton",
+            canvasObj.transform,
+            "아이템 보충 (+1)",
+            new Vector2(720f, -40f),
+            new Vector2(220f, 68f),
+            new Color(0.24f, 0.52f, 0.56f, 1f)
+        );
+        UnityEventTools.AddPersistentListener(grantItemsButton.onClick, runner.OnClickGrantTestItems);
 
         // 13. 하단 오른쪽: 턴 종료 / 다시 시작 버튼
         Button endTurnButton = CreateButton(
@@ -416,6 +479,12 @@ public static class IntegratedBattleTestSceneBuilder
 
     private static DiceView EnsureDiceViewPrefab()
     {
+        DiceView official = AssetDatabase.LoadAssetAtPath<DiceView>(OfficialDicePrefabPath);
+        if (official != null)
+        {
+            return official;
+        }
+
         DiceView existing = AssetDatabase.LoadAssetAtPath<DiceView>(DicePrefabPath);
         if (existing != null)
         {
