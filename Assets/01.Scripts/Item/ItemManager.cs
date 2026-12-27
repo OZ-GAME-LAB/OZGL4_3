@@ -12,6 +12,10 @@ public class ItemManager : MonoBehaviour
     // 아이템 효과를 적용할 주사위 매니저 (인스펙터에서 연결)
     [SerializeField] private DiceManager _diceManager;
 
+    [SerializeField] private BattleController _battleController;
+
+
+
     // RunManager.Current가 없는 단독 테스트 씬에서 사용할 임시 인벤토리
     private Dictionary<string, int> _localItems = new Dictionary<string, int>();
 
@@ -21,11 +25,27 @@ public class ItemManager : MonoBehaviour
     // 아이템 1회 사용이 성공했을 때 알림 이벤트
     public event Action<ItemData> OnItemUsed;
 
-    // 코드나 테스트 씬 빌더에서 참조를 주입할 때 사용
-    public void SetReferences(ItemDatabase itemDatabase, DiceManager diceManager)
+
+
+    private void Awake()
+    {
+        if (_battleController == null)
+        {
+            _battleController = FindFirstObjectByType<BattleController>();
+        }
+    }
+
+
+    // 기존 2인자 호출 호환을 위해 battleController는 기본값 null
+    public void SetReferences(ItemDatabase itemDatabase, DiceManager diceManager, BattleController battleController = null)
     {
         _itemDatabase = itemDatabase;
         _diceManager = diceManager;
+
+        if (battleController != null)
+        {
+            _battleController = battleController;
+        }
     }
 
     public ItemDatabase GetItemDatabase()
@@ -90,6 +110,11 @@ public class ItemManager : MonoBehaviour
     // 아이템 1개 사용 시도 (효과가 실제로 적용되었을 때만 개수 1 차감)
     public bool TryUseItem(string itemId)
     {
+        if (!CanUseItemNow())
+        {
+            return false;
+        }
+
         if (_itemDatabase == null)
         {
             Debug.LogWarning("ItemManager: ItemDatabase가 연결되지 않았습니다.");
@@ -237,5 +262,19 @@ public class ItemManager : MonoBehaviour
         {
             OnInventoryChanged.Invoke();
         }
+    }
+
+    // 전투 컨트롤러가 존재하면 플레이어 턴일 때만 아이템 사용 허용
+    private bool CanUseItemNow()
+    {
+        if (_battleController == null)
+        {
+            return true;
+        }
+        if (_battleController.State != BattleState.PlayerTurn)
+        {
+            return false;
+        }
+        return true;
     }
 }

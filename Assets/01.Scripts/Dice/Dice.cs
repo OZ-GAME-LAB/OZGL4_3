@@ -9,6 +9,11 @@ public class Dice
     // 기본 6면체 주사위의 면 구성 (1~6)
     public static readonly int[] DefaultFaces = { 1, 2, 3, 4, 5, 6 };
 
+    // 최저치와 최고치는 임시로 설정되어 있습니다.
+    public const int MinFace = 1;
+    public const int MaxFace = 6;
+
+
     // 주사위 고유 번호
     private readonly int _id;
 
@@ -115,9 +120,13 @@ public class Dice
     public int ModifyFace(int delta)
     {
         int nextFace = _face + delta;
-        if (nextFace < 1)
+        if (nextFace < MinFace)
         {
-            nextFace = 1;
+            nextFace = MinFace;
+        }
+        else if (nextFace > MaxFace)
+        {
+            nextFace = MaxFace;
         }
 
         _face = nextFace;

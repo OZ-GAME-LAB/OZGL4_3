@@ -155,18 +155,22 @@ public class DiceManager : MonoBehaviour
 
     public bool ModifyDiceFace(int diceId, int delta)
     {
-        // 사용 가능한 주사위인지 먼저 확인 (없거나 이미 소모됐으면 실패)
         Dice targetDice;
         if (!TryGetDice(diceId, out targetDice))
         {
             return false;
         }
 
-        // Dice.cs의 ModifyFace 호출해서 실제 눈금 변경 (최소 1, 상한 없음)
+        int prevFace = targetDice.GetFace();
         int newFace = targetDice.ModifyFace(delta);
 
+        // 이미 최소(1) 또는 최대(6)라서 눈금이 안 바뀌었으면 실패 반환
+        if (newFace == prevFace)
+        {
+            return false;
+        }
 
-        if(OnDiceFaceChanged != null)
+        if (OnDiceFaceChanged != null)
         {
             OnDiceFaceChanged.Invoke(diceId, newFace);
         }
