@@ -10,6 +10,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
 {
     [SerializeField] private BattleController _battleController;
     [SerializeField] private DiceManager _diceManager;
+    [SerializeField] private ItemManager _itemManager;
     [SerializeField] private EnemyController _enemyController;
     [SerializeField] private BattleSetup _battleSetup;
     [SerializeField] private List<SkillSlotView> _skillSlotViews = new List<SkillSlotView>();
@@ -32,6 +33,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
     public void Setup(
         BattleController battleController,
         DiceManager diceManager,
+        ItemManager itemManager,
         EnemyController enemyController,
         BattleSetup battleSetup,
         List<SkillSlotView> skillSlotViews,
@@ -41,6 +43,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
     {
         _battleController = battleController;
         _diceManager = diceManager;
+        _itemManager = itemManager;
         _enemyController = enemyController;
         _battleSetup = battleSetup;
         _skillSlotViews = skillSlotViews;
@@ -59,7 +62,13 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         if (_diceManager != null)
         {
             _diceManager.OnDiceRolled += HandleDiceRolled;
+            _diceManager.OnDiceAdded += HandleDiceAdded;
             _diceManager.OnDiceCleared += HandleDiceCleared;
+        }
+
+        if (_itemManager != null)
+        {
+            _itemManager.OnItemUsed += HandleItemUsed;
         }
     }
 
@@ -73,7 +82,13 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         if (_diceManager != null)
         {
             _diceManager.OnDiceRolled -= HandleDiceRolled;
+            _diceManager.OnDiceAdded -= HandleDiceAdded;
             _diceManager.OnDiceCleared -= HandleDiceCleared;
+        }
+
+        if (_itemManager != null)
+        {
+            _itemManager.OnItemUsed -= HandleItemUsed;
         }
     }
 
@@ -92,6 +107,7 @@ public class IntegratedBattleTestRunner : MonoBehaviour
             LogInitialSnapshot();
         }
 
+        GrantStarterTestItems();
         RefreshHud();
     }
 
@@ -203,6 +219,83 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         Debug.Log("[통합 테스트] " + _lastActionLog);
     }
 
+    // 테스트용 아이템 1개씩 보충 버튼
+    public void OnClickGrantTestItems()
+    {
+        if (_itemManager == null)
+        {
+            return;
+        }
+
+        ItemDatabase database = _itemManager.GetItemDatabase();
+        if (database == null)
+        {
+            _lastActionLog = "ItemDatabase가 연결되지 않았습니다.";
+            return;
+        }
+
+        IReadOnlyList<ItemData> allItems = database.GetAllItems();
+        if (allItems == null || allItems.Count == 0)
+        {
+            _lastActionLog = "ItemDatabase에 등록된 아이템이 없습니다.";
+            return;
+        }
+
+        int addedTypes = 0;
+        for (int i = 0; i < allItems.Count; i++)
+        {
+            ItemData item = allItems[i];
+            if (item == null)
+            {
+                continue;
+            }
+
+            if (_itemManager.AddItem(item.GetItemId(), 1))
+            {
+                addedTypes++;
+            }
+        }
+
+        _lastActionLog = "테스트 아이템 " + addedTypes + "종 각 +1 보충!";
+        Debug.Log("[통합 테스트] " + _lastActionLog);
+    }
+
+    // 전투 시작 시 보유 아이템이 비어 있으면 DB 등록 아이템을 각 2개씩 지급
+    private void GrantStarterTestItems()
+    {
+        if (_itemManager == null)
+        {
+            return;
+        }
+
+        ItemDatabase database = _itemManager.GetItemDatabase();
+        if (database == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<ItemData> allItems = database.GetAllItems();
+        if (allItems == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < allItems.Count; i++)
+        {
+            ItemData item = allItems[i];
+            if (item == null)
+            {
+                continue;
+            }
+
+            string itemId = item.GetItemId();
+            if (_itemManager.GetItemCount(itemId) == 0)
+            {
+                _itemManager.AddItem(itemId, 2);
+            }
+        }
+    }
+
     private void ModifyFirstDice(int delta)
     {
         if (_diceManager == null)
@@ -254,6 +347,32 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         {
             _currentDiceIds.Add(rolledDice[i].GetId());
         }
+    }
+
+    private void HandleDiceAdded(Dice addedDice)
+    {
+        if (addedDice == null)
+        {
+            return;
+        }
+
+        int diceId = addedDice.GetId();
+        if (!_currentDiceIds.Contains(diceId))
+        {
+            _currentDiceIds.Add(diceId);
+        }
+    }
+
+    private void HandleItemUsed(ItemData itemData)
+    {
+        if (itemData == null || _itemManager == null)
+        {
+            return;
+        }
+
+        int remaining = _itemManager.GetItemCount(itemData.GetItemId());
+        _lastActionLog = "아이템 사용! [" + itemData.GetItemName() + "] (남은 개수: x" + remaining + ")";
+        Debug.Log("[통합 테스트] " + _lastActionLog);
     }
 
     private void HandleDiceCleared()

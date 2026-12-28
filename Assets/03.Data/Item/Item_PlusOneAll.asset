@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a074b9cf252fb4bbcac0fd0445a3f0, type: 3}
+  m_Name: Item_PlusOneAll
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  _itemId: item_plus_one_all
+  _itemName: "\uC22B\uC790 \uC99D\uD3ED \uBB3C\uC57D"
+  _description: "\uD604\uC7AC \uBAA8\uB4E0 \uC8FC\uC0AC\uC704 \uB208\uAE08\uC744
+    +1 \uC99D\uAC00\uD569\uB2C8\uB2E4."
+  _icon: {fileID: 0}
+  _price: 58
+  _effectType: 1
+  _effectValue: 1
+  _bonusDiceData: {fileID: 0}
