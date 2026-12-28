@@ -476,21 +476,6 @@ public class BattleController : MonoBehaviour
         return true;
     }
 
-    private BattleUnit GetEnemyTarget(EnemyTargetType targetType)
-    {
-        switch (targetType)
-        {
-            case EnemyTargetType.Front:
-                return GetFrontLivingPlayer();
-
-            case EnemyTargetType.Rear:
-                return GetRearLivingPlayer();
-
-            default:
-                return null;
-        }
-    }
-
     private bool TryReadEnemyIntents(EnemyController enemy, List<EnemyIntent> intents)
     {
         if (!enemy.TryGetIntents(enemy.TurnNumber, intents) || intents.Count == 0)
@@ -511,7 +496,7 @@ public class BattleController : MonoBehaviour
 
             if (TargetsPlayer(intent) && intent.targetType != EnemyTargetType.All)
             {
-                BattleUnit target = GetEnemyTarget(intent.targetType);
+                BattleUnit target = BattleTargetResolver.GetLivingPlayer(playerParty, intent.targetType);
 
                 if (target == null)
                 {
@@ -611,85 +596,6 @@ public class BattleController : MonoBehaviour
         }
     }
 
-    private BattleUnit GetLivingPlayerById(int unitId)
-    {
-        foreach (var player in playerParty)
-        {
-            if (player.Unit.Id != unitId || player.Unit.IsDead)
-            {
-                continue;
-            }
-
-            return player.Unit;
-        }
-
-        return null;
-    }
-
-    private BattleUnit GetFrontLivingPlayer()
-    {
-        foreach (var player in playerParty)
-        {
-            if (player.Unit.IsDead)
-            {
-                continue;
-            }
-
-            return player.Unit;
-        }
-
-        return null;
-    }
-
-    private BattleUnit GetRearLivingPlayer()
-    {
-        for (int i = playerParty.Count - 1; i >= 0; i--)
-        {
-            BattleUnit player = playerParty[i].Unit;
-
-            if (player.IsDead)
-            {
-                continue;
-            }
-
-            return player;
-        }
-
-        return null;
-    }
-
-    private EnemyController GetFrontLivingEnemy()
-    {
-        foreach (EnemyController enemy in enemies)
-        {
-            if (enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit) || unit.IsDead)
-            {
-                continue;
-            }
-
-            return enemy;
-        }
-
-        return null;
-    }
-
-    private EnemyController GetRearLivingEnemy()
-    {
-        for (int i = enemies.Count - 1; i >= 0; i--)
-        {
-            EnemyController enemy = enemies[i];
-
-            if (enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit) || unit.IsDead)
-            {
-                continue;
-            }
-
-            return enemy;
-        }
-
-        return null;
-    }
-
     public bool TryUseSkill(int dieId, int slotId)
     {
         if (State != BattleState.PlayerTurn || isResolvingSkill || currentPlayerIndex < 0)
@@ -779,7 +685,8 @@ public class BattleController : MonoBehaviour
         {
             case SkillEffectType.Attack:
                 int damage = caster.GetAttackDamage(member.Buff.ApplyToAttack(effect.value));
-                return ApplyDamageToEnemy(GetFrontLivingEnemy(), damage);
+                EnemyController target = BattleTargetResolver.GetLivingEnemy(enemies, enemyUnits, EnemyTargetType.Front);
+                return ApplyDamageToEnemy(target, damage);
 
             case SkillEffectType.Defense:
                 caster.AddBlock(effect.value);
@@ -935,11 +842,11 @@ public class BattleController : MonoBehaviour
 
             if (TargetsPlayer(intent) && intent.targetType != EnemyTargetType.All)
             {
-                target = GetLivingPlayerById(intent.targetId);
+                target = BattleTargetResolver.GetLivingPlayerById(playerParty, intent.targetId);
 
                 if (target == null)
                 {
-                    target = GetEnemyTarget(intent.targetType);
+                    target = BattleTargetResolver.GetLivingPlayer(playerParty, intent.targetType);
 
                     if (target == null)
                     {
