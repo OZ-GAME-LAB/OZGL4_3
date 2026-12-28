@@ -32,6 +32,21 @@ public class DiceTrayUI : MonoBehaviour
         {
             _rootCanvas = GetComponentInParent<Canvas>();
         }
+
+        if (_diceContainer == null)
+        {
+            _diceContainer = transform;
+        }
+
+        if (_diceManager == null)
+        {
+            _diceManager = FindFirstObjectByType<DiceManager>();
+        }
+
+        if (_battleController == null)
+        {
+            _battleController = FindFirstObjectByType<BattleController>();
+        }
     }
 
 
@@ -49,6 +64,7 @@ public class DiceTrayUI : MonoBehaviour
     {
         if (_diceManager == null)
         {
+            Debug.LogWarning("DiceTrayUI: 씬에서 DiceManager를 찾지 못했습니다.");
             return;
         }
 

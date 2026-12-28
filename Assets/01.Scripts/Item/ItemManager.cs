@@ -29,6 +29,11 @@ public class ItemManager : MonoBehaviour
 
     private void Awake()
     {
+        if (_diceManager == null)
+        {
+            _diceManager = FindFirstObjectByType<DiceManager>();
+        }
+
         if (_battleController == null)
         {
             _battleController = FindFirstObjectByType<BattleController>();
@@ -155,8 +160,14 @@ public class ItemManager : MonoBehaviour
     // 아이템 효과 종류에 따라 DiceManager 메서드 실행
     private bool ApplyItemEffect(ItemData itemData)
     {
-        if (_diceManager == null || itemData == null)
+        if (itemData == null)
         {
+            return false;
+        }
+
+        if (_diceManager == null)
+        {
+            Debug.LogWarning("ItemManager: DiceManager가 연결되지 않았습니다.");
             return false;
         }
 

@@ -16,11 +16,28 @@ public class ItemBarUI : MonoBehaviour
     // 현재 화면에 생성되어 있는 아이템 슬롯 목록
     private List<ItemSlotUI> _spawnedSlots = new List<ItemSlotUI>();
 
+    private void Awake()
+    {
+        if (_itemManager == null)
+        {
+            _itemManager = FindFirstObjectByType<ItemManager>();
+        }
+
+        if (_slotContainer == null)
+        {
+            _slotContainer = transform;
+        }
+    }
+
     private void OnEnable()
     {
         if (_itemManager != null)
         {
             _itemManager.OnInventoryChanged += RefreshUI;
+        }
+        else
+        {
+            Debug.LogWarning("ItemBarUI: 씬에서 ItemManager를 찾지 못했습니다.");
         }
 
         RefreshUI();
