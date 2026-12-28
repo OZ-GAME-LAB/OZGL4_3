@@ -196,63 +196,14 @@ public class BattleController : MonoBehaviour
             return;
         }
 
-        HashSet<int> unitIds = new();
-        HashSet<int> slotIds = new();
-        Dictionary<EnemyController, BattleUnit> initialEnemyUnits = new();
-
-        foreach (var player in players)
+        if (!TryValidatePlayers(players, out var unitIds))
         {
-            if (player.Unit == null || player.Member == null)
-            {
-                Debug.LogError("유효하지 않은 아군 전투 데이터");
-                return;
-            }
-
-            if (!unitIds.Add(player.Unit.Id))
-            {
-                Debug.LogError("중복된 아군 유닛 ID");
-                return;
-            }
-
-            foreach (SkillSlot slot in player.Member.Slots)
-            {
-                if (slot == null || !slotIds.Add(slot.SlotId))
-                {
-                    Debug.LogError("유효하지 않거나 중복된 스킬 슬롯");
-                    return;
-                }
-            }
+            return;
         }
 
-        int nextEnemyId = 0;
-
-        foreach (EnemyController enemy in enemyControllers)
+        if (!TryCreateEnemyUnits(enemyControllers, unitIds, out var initialEnemyUnits))
         {
-            if (enemy == null || initialEnemyUnits.ContainsKey(enemy))
-            {
-                Debug.LogError("유효하지 않거나 중복된 적 전투 데이터");
-                return;
-            }
-
-            EnemyUnitState enemyState = enemy.GetUnitData();
-
-            if (enemyState.maxHp <= 0 || enemyState.nowHp <= 0 || enemyState.nowHp > enemyState.maxHp || enemyState.block < 0)
-            {
-                Debug.LogError("유효하지 않은 적 초기 능력치");
-                return;
-            }
-
-            while (unitIds.Contains(nextEnemyId))
-            {
-                nextEnemyId++;
-            }
-
-            BattleUnit unit = new BattleUnit(nextEnemyId, enemyState.maxHp, enemyState.nowHp, enemyState.block, enemyState.attackBonus, enemyState.damageTakenMultiplier);
-
-            initialEnemyUnits.Add(enemy, unit);
-            unitIds.Add(nextEnemyId);
-
-            nextEnemyId++;
+            return;
         }
 
         State = BattleState.Initializing;
@@ -300,6 +251,75 @@ public class BattleController : MonoBehaviour
             playerParty.Clear();
             State = BattleState.None;
         }
+    }
+
+    private static bool TryValidatePlayers(IReadOnlyList<(BattleUnit Unit, PartyMember Member)> players, out HashSet<int> unitIds)
+    {
+        unitIds = new();
+        HashSet<int> slotIds = new();
+
+        foreach (var player in players)
+        {
+            if (player.Unit == null || player.Member == null)
+            {
+                Debug.LogError("유효하지 않은 아군 전투 데이터");
+                return false;
+            }
+
+            if (!unitIds.Add(player.Unit.Id))
+            {
+                Debug.LogError("중복된 아군 유닛 ID");
+                return false;
+            }
+
+            foreach (SkillSlot slot in player.Member.Slots)
+            {
+                if (slot == null || !slotIds.Add(slot.SlotId))
+                {
+                    Debug.LogError("유효하지 않거나 중복된 스킬 슬롯");
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryCreateEnemyUnits(IReadOnlyList<EnemyController> enemyControllers, HashSet<int> unitIds, out Dictionary<EnemyController, BattleUnit> initialEnemyUnits)
+    {
+        initialEnemyUnits = new();
+        int nextEnemyId = 0;
+
+        foreach (EnemyController enemy in enemyControllers)
+        {
+            if (enemy == null || initialEnemyUnits.ContainsKey(enemy))
+            {
+                Debug.LogError("유효하지 않거나 중복된 적 전투 데이터");
+                return false;
+            }
+
+            EnemyUnitState enemyState = enemy.GetUnitData();
+
+            if (enemyState.maxHp <= 0 || enemyState.nowHp <= 0 || enemyState.nowHp > enemyState.maxHp || enemyState.block < 0)
+            {
+                Debug.LogError("유효하지 않은 적 초기 능력치");
+                return false;
+            }
+
+            while (unitIds.Contains(nextEnemyId))
+            {
+                nextEnemyId++;
+            }
+
+            BattleUnit unit = new BattleUnit(nextEnemyId, enemyState.maxHp, enemyState.nowHp, enemyState.block, enemyState.attackBonus, enemyState.damageTakenMultiplier);
+
+            initialEnemyUnits.Add(enemy, unit);
+            unitIds.Add(nextEnemyId);
+
+            nextEnemyId++;
+        }
+
+        return true;
     }
 
     private void UnsubscribeEnemy(EnemyController enemy)
