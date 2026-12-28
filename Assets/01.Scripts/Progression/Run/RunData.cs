@@ -17,6 +17,9 @@ namespace OZGL.Progression
         public int? CurrentNodeId { get; private set; }
         public IReadOnlyList<int> ClearedNodeIds { get; }
         public int Gold { get; private set; }
+        // 런에서 획득한 총 경험치. 캐릭터별 레벨과는 별도로 집계한다.
+        public int Experience { get; private set; }
+        public RewardData PendingReward { get; private set; }
         public IReadOnlyDictionary<string, int> Items { get; }
 
         internal RunData(IReadOnlyList<CharacterData> party)
@@ -37,6 +40,8 @@ namespace OZGL.Progression
         {
             if (stage < 1)
                 throw new ArgumentOutOfRangeException(nameof(stage));
+            if (PendingReward != null)
+                throw new InvalidOperationException("이전 전투의 보상을 먼저 선택하거나 건너뛰세요.");
             if (stage == CurrentStage)
                 return;
 
@@ -64,7 +69,7 @@ namespace OZGL.Progression
 
         public bool CanEnterBattle(int nodeId)
         {
-            if (Stage == null || StageResult.HasValue || CurrentNodeId is not int current ||
+            if (Stage == null || StageResult.HasValue || PendingReward != null || CurrentNodeId is not int current ||
                 !clearedNodeIds.Contains(current) || clearedNodeIds.Contains(nodeId))
                 return false;
 
@@ -93,9 +98,42 @@ namespace OZGL.Progression
                 return;
             }
 
-            TryClearCurrentNode();
+            // 같은 전투 결과가 여러 번 전달되어도 최초 클리어에만 지급한다.
+            if (result != global::BattleResult.Victory || !TryClearCurrentNode())
+                return;
+
+            var reward = Stage.GetReward(id);
+            if (reward != null)
+            {
+                int gold = Math.Min(reward.Gold, int.MaxValue - Gold);
+                if (gold > 0)
+                    AddGold(gold);
+                Experience += Math.Min(reward.Experience, int.MaxValue - Experience);
+                if (reward.ItemIds.Count > 0)
+                    PendingReward = reward;
+            }
+
             if (Stage.GetNode(id).Type == NodeType.Boss)
                 StageResult = result;
+        }
+
+        public bool TryClaimReward(string itemId)
+        {
+            if (PendingReward == null || !PendingReward.ItemIds.Contains(itemId))
+                return false;
+
+            AddItem(itemId);
+            PendingReward = null;
+            return true;
+        }
+
+        public bool TrySkipReward()
+        {
+            if (PendingReward == null)
+                return false;
+
+            PendingReward = null;
+            return true;
         }
 
         public void EnterNode(int nodeId)

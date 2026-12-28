@@ -80,15 +80,9 @@ namespace OZGL.Progression
                     // 에디터에서 DevBattle을 직접 실행한 경우
                     ShowPartySetup();
                 }
-                else if (run.StageResult.HasValue)
-                {
-                    ShowPanel(runResultPanel.gameObject);
-                    runResultPanel.Show(run, ShowPartySetup);
-                    RunManager.EndRun();
-                }
                 else
                 {
-                    ShowMap(run);
+                    ContinueAfterBattle(run);
                 }
                 return;
             }
@@ -153,6 +147,35 @@ namespace OZGL.Progression
         {
             ShowPanel(nodeMapPanel.gameObject);
             nodeMapPanel.Show(run, StartBattle);
+        }
+
+        private void ContinueAfterBattle(RunData run)
+        {
+            // 보스전도 선택 보상을 처리한 뒤에만 결과 화면으로 넘어간다.
+            if (run.PendingReward != null || !run.StageResult.HasValue)
+            {
+                ShowMap(run);
+                return;
+            }
+
+            ShowPanel(runResultPanel.gameObject);
+            runResultPanel.Show(run, ShowPartySetup);
+            RunManager.EndRun();
+        }
+
+        public void ClaimReward(string itemId)
+        {
+            var run = RunManager.Current;
+            if (run != null && run.TryClaimReward(itemId))
+                ContinueAfterBattle(run);
+        }
+
+        [ContextMenu("선택 보상 건너뛰기")]
+        public void SkipReward()
+        {
+            var run = RunManager.Current;
+            if (run != null && run.TrySkipReward())
+                ContinueAfterBattle(run);
         }
 
         private void StartBattle(int nodeId)

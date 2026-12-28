@@ -14,6 +14,11 @@ namespace OZGL.Progression
         [SerializeField, Min(0)] private int startNodeId;
         [SerializeField] private List<NodeData> nodes = new();
 
+        [Header("전투 승리 기본 보상")]
+        [SerializeField] private RewardData battleReward;
+        [SerializeField] private RewardData eliteReward;
+        [SerializeField] private RewardData bossReward;
+
         public int StageId => stageId;
         public string StageName => stageName;
         public string Description => description;
@@ -24,6 +29,23 @@ namespace OZGL.Progression
         public NodeData GetNode(int nodeId)
         {
             return nodes?.Find(node => node != null && node.NodeId == nodeId);
+        }
+
+        public RewardData GetReward(int nodeId)
+        {
+            var node = GetNode(nodeId);
+            if (node == null || !node.IsBattle)
+                return null;
+            if (node.RewardOverride != null)
+                return node.RewardOverride;
+
+            return node.Type switch
+            {
+                NodeType.Battle => battleReward,
+                NodeType.Elite => eliteReward,
+                NodeType.Boss => bossReward,
+                _ => null
+            };
         }
 
         // 편집 중인 맵의 유효성과 현재 버전에서 실제로 진행할 수 있는지 구분한다.
@@ -42,6 +64,9 @@ namespace OZGL.Progression
                 var enemies = node.Encounter.enemySpawnDatas;
                 if (enemies == null || enemies.Count == 0 || enemies.Exists(entry => entry.prefab == null))
                     return $"노드 {node.NodeId}의 몬스터 구성을 확인하세요.";
+                var reward = GetReward(node.NodeId);
+                if (reward != null && reward.GetValidationError() is string rewardError)
+                    return $"노드 {node.NodeId}의 {rewardError}";
             }
 
             return null;
