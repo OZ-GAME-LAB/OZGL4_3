@@ -598,7 +598,7 @@ public class BattleController : MonoBehaviour
 
     public bool TryUseSkill(int dieId, int slotId)
     {
-        if (State != BattleState.PlayerTurn || isResolvingSkill || currentPlayerIndex < 0)
+        if (State != BattleState.PlayerTurn || isResolvingSkill || currentPlayerIndex < 0 || currentPlayerIndex >= playerParty.Count)
         {
             return false;
         }
@@ -612,11 +612,12 @@ public class BattleController : MonoBehaviour
 
         try
         {
-            if (!TryUseSkillWithFace(dice.GetFace(), slotId))
+            if (!BattleSkillResolver.TryUseSkill(playerParty[currentPlayerIndex], dice.GetFace(), slotId, TryAttackFrontEnemy))
             {
                 return false;
             }
 
+            RefreshSkillPanel();
             diceManager.ConsumeDice(dieId);
 
             CheckBattleEnd();
@@ -629,80 +630,10 @@ public class BattleController : MonoBehaviour
         }
     }
 
-    private bool TryUseSkillWithFace(int face, int slotId)
+    private bool TryAttackFrontEnemy(int damage)
     {
-        if (State != BattleState.PlayerTurn || face < 1 || face > 6)
-        {
-            return false;
-        }
+        EnemyController enemy = BattleTargetResolver.GetLivingEnemy(enemies, enemyUnits, EnemyTargetType.Front);
 
-        if (currentPlayerIndex < 0 || currentPlayerIndex >= playerParty.Count)
-        {
-            return false;
-        }
-
-        var player = playerParty[currentPlayerIndex];
-
-        if (player.Unit.IsDead)
-        {
-            return false;
-        }
-
-        foreach (SkillSlot slot in player.Member.Slots)
-        {
-            if (slot == null || slot.SlotId != slotId)
-            {
-                continue;
-            }
-
-            if (!slot.TryGetEffect(face, out SkillEffect effect))
-            {
-                return false;
-            }
-
-            if (!ApplySkillEffect(effect, player.Unit, player.Member))
-            {
-                return false;
-            }
-
-            slot.MarkUsed();
-            RefreshSkillPanel();
-
-            return true;
-        }
-
-        return false;
-    }
-
-    private bool ApplySkillEffect(SkillEffect effect, BattleUnit caster, PartyMember member)
-    {
-        if (effect == null || effect.value <= 0 || caster == null || caster.IsDead || member == null)
-        {
-            return false;
-        }
-
-        switch (effect.type)
-        {
-            case SkillEffectType.Attack:
-                int damage = caster.GetAttackDamage(member.Buff.ApplyToAttack(effect.value));
-                EnemyController target = BattleTargetResolver.GetLivingEnemy(enemies, enemyUnits, EnemyTargetType.Front);
-                return ApplyDamageToEnemy(target, damage);
-
-            case SkillEffectType.Defense:
-                caster.AddBlock(effect.value);
-                return true;
-
-            case SkillEffectType.AttackBoost:
-                member.Buff.AddAttackBonus(effect.value);
-                return true;
-
-            default:
-                return false;
-        }
-    }
-
-    private bool ApplyDamageToEnemy(EnemyController enemy, int damage)
-    {
         if (enemy == null || damage < 0 || !enemyUnits.TryGetValue(enemy, out BattleUnit target) || target.IsDead)
         {
             return false;
