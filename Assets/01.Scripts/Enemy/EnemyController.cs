@@ -23,7 +23,7 @@ public class EnemyController : MonoBehaviour
     protected EnemyStats stats;
     protected EnemyCombat combat;
 
-    private CombatHealthView healthView;
+    private CombatHealthView boundHealthView;
 
     public event Action<EnemyController> OnDeathCompleted;
     public event Action<EnemyController> OnIntentRefreshRequested;
@@ -173,17 +173,17 @@ public class EnemyController : MonoBehaviour
         if (stats == null)
             return;
 
-        if (healthView != null)
-            stats.OnHealthChanged -= healthView.ShowHealth;
+        if (boundHealthView != null)
+            stats.OnHealthChanged -= boundHealthView.ShowHealth;
 
-        healthView = view;
+        boundHealthView = view;
 
-        if (healthView == null)
+        if (boundHealthView == null)
             return;
 
-        stats.OnHealthChanged += healthView.ShowHealth;
+        stats.OnHealthChanged += boundHealthView.ShowHealth;
 
-        healthView.ShowHealth(stats.NowHp, stats.MaxHp, stats.NowBlock);
+        boundHealthView.ShowHealth(stats.NowHp, stats.MaxHp, stats.NowBlock);
     }
 
     public void Death()
@@ -224,8 +224,8 @@ public class EnemyController : MonoBehaviour
 
     protected virtual void OnDestroy()
     {
-        if (stats != null && healthView != null)
-            stats.OnHealthChanged -= healthView.ShowHealth;
+        if (stats != null && boundHealthView != null)
+            stats.OnHealthChanged -= boundHealthView.ShowHealth;
     }
 
     #region 피해 적용(사용X)

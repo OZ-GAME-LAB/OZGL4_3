@@ -59,6 +59,9 @@ public class EnemyIntentView : MonoBehaviour
                 break;
 
             case EnemyActionType.Buff:
+                if (intent.targetType == EnemyTargetType.All)
+                    intentBuilder.Append("적 전체 ");
+
                 intentBuilder.Append("공격력 증가 ");
                 intentBuilder.Append(intent.value);
                 break;

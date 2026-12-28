@@ -13,6 +13,8 @@ public class EnemyCombat
     private bool hasIssuedIntent;
     private bool issuedStun;
 
+    private EnemyPhaseData pendingHpPhase;
+
     private List<EnemyPhaseData> phases;
     private int nextPhaseIndex;
     private bool isStunned;
@@ -30,6 +32,8 @@ public class EnemyCombat
         nextPhaseIndex = 0;
         isStunned = false;
         issuedStun = false;
+
+        pendingHpPhase = null;
               
         remainingFirstTurns = 0;
 
@@ -163,7 +167,12 @@ public class EnemyCombat
         }
 
         TurnNumber++;
-        InvalidateIntent();
+
+        EnemyPhaseData nextPhase = pendingHpPhase;
+        pendingHpPhase = null;
+
+        if (nextPhase == null || !TryChangePhase(nextPhase))
+            InvalidateIntent();
 
         return true;
     }
@@ -192,17 +201,23 @@ public class EnemyCombat
         {
             EnemyPhaseData phase = phases[nextPhaseIndex];
 
-            if (phase == null)
+            if (!IsValidPhase(phase))
                 break;
 
             if (hpRatio > phase.hpThreshold)
                 break;
 
-            if (!TryChangePhase(phase))
-                break;
+            if (phase.stunOnTransition)
+            {
+                if (!TryChangePhase(phase))
+                    break;
+
+                changed = true;
+            }
+            else
+                pendingHpPhase = phase;
 
             nextPhaseIndex++;
-            changed = true;
         }
 
         return changed;
@@ -210,23 +225,15 @@ public class EnemyCombat
 
     public bool TryChangePhase(EnemyPhaseData phase, int transitionCount = 1)
     {
-        if (stats == null || stats.IsDead || phase == null)
+        if (stats == null || stats.IsDead)
             return false;
 
-        if (phase.pattern == null || phase.pattern.actions == null)
+        if (!IsValidPhase(phase) || transitionCount < 1)
             return false;
+
+        pendingHpPhase = null;
 
         List<EnemyTurnData> turns = phase.pattern.actions;
-
-        if (turns.Count == 0)
-            return false;
-
-        // 첫 턴을 제거한 뒤에도 반복할 행동이 있어야 함
-        if (phase.firstTurnOnlyOnce && turns.Count < 2)
-            return false;
-
-        if (transitionCount < 1)
-            return false;
 
         ReplaceActionQueue(turns);
 
@@ -236,6 +243,23 @@ public class EnemyCombat
             isStunned = true;
 
         InvalidateIntent();
+        return true;
+    }
+
+    private bool IsValidPhase(EnemyPhaseData phase)
+    {
+        if (phase == null || phase.pattern == null)
+            return false;
+
+        List<EnemyTurnData> turns = phase.pattern.actions;
+
+        if (turns == null || turns.Count == 0)
+            return false;
+
+        // 첫 턴을 제거한 뒤에도 반복할 행동이 있어야 함
+        if (phase.firstTurnOnlyOnce && turns.Count < 2)
+            return false;
+
         return true;
     }
 
