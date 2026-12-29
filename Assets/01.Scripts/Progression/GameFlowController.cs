@@ -26,6 +26,7 @@ namespace OZGL.Progression
         [SerializeField] private PartyCharacterButton characterButtonPrefab;
         [SerializeField] private StageSelectPanel stageSelectPanel;
         [SerializeField] private NodeMapPanel nodeMapPanel;
+        [SerializeField] private RewardPanel rewardPanel;
         [SerializeField] private RunResultPanel runResultPanel;
 
         private static bool returningFromBattle;
@@ -80,6 +81,11 @@ namespace OZGL.Progression
                     // 에디터에서 DevBattle을 직접 실행한 경우
                     ShowPartySetup();
                 }
+                else if (run.PendingReward != null || run.LastBattleGains != default)
+                {
+                    ShowPanel(rewardPanel.gameObject);
+                    rewardPanel.Show(run, ClaimReward, SkipReward);
+                }
                 else
                 {
                     ContinueAfterBattle(run);
@@ -96,6 +102,7 @@ namespace OZGL.Progression
             partySetupPanel.SetActive(panel == partySetupPanel);
             stageSelectPanel.gameObject.SetActive(panel == stageSelectPanel.gameObject);
             nodeMapPanel.gameObject.SetActive(panel == nodeMapPanel.gameObject);
+            rewardPanel.gameObject.SetActive(panel == rewardPanel.gameObject);
             runResultPanel.gameObject.SetActive(panel == runResultPanel.gameObject);
         }
 
@@ -151,8 +158,7 @@ namespace OZGL.Progression
 
         private void ContinueAfterBattle(RunData run)
         {
-            // 보스전도 선택 보상을 처리한 뒤에만 결과 화면으로 넘어간다.
-            if (run.PendingReward != null || !run.StageResult.HasValue)
+            if (!run.StageResult.HasValue)
             {
                 ShowMap(run);
                 return;
@@ -166,15 +172,15 @@ namespace OZGL.Progression
         public void ClaimReward(string itemId)
         {
             var run = RunManager.Current;
-            if (run != null && run.TryClaimReward(itemId))
+            if (rewardPanel.gameObject.activeSelf && run != null && run.TryClaimReward(itemId))
                 ContinueAfterBattle(run);
         }
 
-        [ContextMenu("선택 보상 건너뛰기")]
         public void SkipReward()
         {
             var run = RunManager.Current;
-            if (run != null && run.TrySkipReward())
+            if (rewardPanel.gameObject.activeSelf && run != null &&
+                (run.PendingReward == null || run.TrySkipReward()))
                 ContinueAfterBattle(run);
         }
 

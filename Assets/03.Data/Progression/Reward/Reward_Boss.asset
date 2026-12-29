@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OZGL.Progression.RewardData
   gold: 100
   experience: 40
-  itemIds: []
+  itemIds:
+  - Test_Item_01
+  - Test_Item_02
+  - Test_Item_03

@@ -19,6 +19,7 @@ namespace OZGL.Progression
         public int Gold { get; private set; }
         // 런에서 획득한 총 경험치. 캐릭터별 레벨과는 별도로 집계한다.
         public int Experience { get; private set; }
+        public (int Gold, int Experience) LastBattleGains { get; private set; }
         public RewardData PendingReward { get; private set; }
         public IReadOnlyDictionary<string, int> Items { get; }
 
@@ -46,6 +47,7 @@ namespace OZGL.Progression
                 return;
 
             CurrentStage = stage;
+            LastBattleGains = default;
             Stage = null;
             StageResult = null;
             CurrentNodeId = null;
@@ -60,6 +62,7 @@ namespace OZGL.Progression
                 throw new ArgumentException(error, nameof(stage));
 
             EnterStage(stage.StageId);
+            LastBattleGains = default;
             Stage = stage;
             StageResult = null;
             clearedNodeIds.Clear();
@@ -83,6 +86,7 @@ namespace OZGL.Progression
             if (!CanEnterBattle(nodeId))
                 return false;
 
+            LastBattleGains = default;
             CurrentNodeId = nodeId;
             return true;
         }
@@ -106,9 +110,11 @@ namespace OZGL.Progression
             if (reward != null)
             {
                 int gold = Math.Min(reward.Gold, int.MaxValue - Gold);
+                int experience = Math.Min(reward.Experience, int.MaxValue - Experience);
                 if (gold > 0)
                     AddGold(gold);
-                Experience += Math.Min(reward.Experience, int.MaxValue - Experience);
+                Experience += experience;
+                LastBattleGains = (gold, experience);
                 if (reward.ItemIds.Count > 0)
                     PendingReward = reward;
             }
@@ -140,8 +146,12 @@ namespace OZGL.Progression
         {
             if (nodeId < 0)
                 throw new ArgumentOutOfRangeException(nameof(nodeId));
-            if (Stage != null && !CanEnterBattle(nodeId))
-                throw new InvalidOperationException("현재 위치에서 진입할 수 없는 노드입니다.");
+            if (Stage != null)
+            {
+                if (!TryEnterBattle(nodeId))
+                    throw new InvalidOperationException("현재 위치에서 진입할 수 없는 노드입니다.");
+                return;
+            }
 
             CurrentNodeId = nodeId;
         }

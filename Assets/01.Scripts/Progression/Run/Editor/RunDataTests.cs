@@ -86,17 +86,21 @@ namespace OZGL.Progression.Tests
             Assert.IsTrue(run.TryEnterBattle(1));
             Assert.IsFalse(run.TryEnterBattle(2));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TryClaimReward("Test_Item_01"));
             Assert.IsTrue(run.CanEnterBattle(2));
             Assert.IsTrue(run.CanEnterBattle(3));
             Assert.IsFalse(run.TryEnterBattle(1));
             Assert.IsTrue(run.TryEnterBattle(3));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TryClaimReward("Test_Item_02"));
             Assert.IsFalse(run.TryEnterBattle(2));
             Assert.IsTrue(run.TryEnterBattle(4));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TryClaimReward("Test_Item_03"));
             Assert.IsNull(run.StageResult);
             Assert.IsTrue(run.TryEnterBattle(5));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TrySkipReward());
             Assert.AreEqual(global::BattleResult.Victory, run.StageResult);
             CollectionAssert.AreEqual(new[] { 0, 1, 3, 4, 5 }, run.ClearedNodeIds);
             int gold = 35;
@@ -110,6 +114,9 @@ namespace OZGL.Progression.Tests
             Assert.AreEqual(experience, run.Experience);
             Assert.IsNull(run.PendingReward);
             Assert.AreEqual(1, run.Items["reroll"]);
+            Assert.AreEqual(1, run.Items["Test_Item_01"]);
+            Assert.AreEqual(1, run.Items["Test_Item_02"]);
+            Assert.AreEqual(1, run.Items["Test_Item_03"]);
         }
 
         [Test]

@@ -87,13 +87,30 @@ namespace OZGL.Progression.Tests
         }
 
         [Test]
+        public void RewardSummaryUsesActualGainsAndClearsOnNextBattle()
+        {
+            SetReward(1, 30, 10);
+            run.BeginStage(stage);
+            run.AddGold(int.MaxValue - 5);
+            Win(1);
+            Assert.AreEqual((5, 10), run.LastBattleGains);
+            Assert.AreEqual(int.MaxValue, run.Gold);
+            Assert.IsTrue(run.TryEnterBattle(2));
+            Assert.AreEqual((0, 0), run.LastBattleGains);
+            run.FinishBattle(global::BattleResult.Defeat);
+            Assert.AreEqual((0, 0), run.LastBattleGains);
+        }
+
+        [Test]
         public void BossChoiceRemainsAvailableAfterVictory()
         {
             SetReward(5, 0, 0, "boss");
             run.BeginStage(stage);
-            Win(1);
-            Win(2);
-            Win(4);
+            foreach (int nodeId in new[] { 1, 2, 4 })
+            {
+                Win(nodeId);
+                Assert.IsTrue(run.TrySkipReward());
+            }
             int before = run.Gold;
             Win(5);
             Assert.AreEqual(global::BattleResult.Victory, run.StageResult);
@@ -121,6 +138,7 @@ namespace OZGL.Progression.Tests
             SetReward(2, 50, 20, "second");
             run.BeginStage(stage);
             Win(1);
+            Assert.IsTrue(run.TrySkipReward());
             Assert.IsTrue(run.TryEnterBattle(2));
             run.FinishBattle(global::BattleResult.Defeat);
             Assert.AreEqual(stage.GetReward(1).Gold, run.Gold);
