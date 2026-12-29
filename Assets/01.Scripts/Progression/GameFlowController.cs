@@ -26,6 +26,7 @@ namespace OZGL.Progression
         [SerializeField] private PartyCharacterButton characterButtonPrefab;
         [SerializeField] private StageSelectPanel stageSelectPanel;
         [SerializeField] private NodeMapPanel nodeMapPanel;
+        [SerializeField] private RewardPanel rewardPanel;
         [SerializeField] private RunResultPanel runResultPanel;
 
         private static bool returningFromBattle;
@@ -80,15 +81,14 @@ namespace OZGL.Progression
                     // 에디터에서 DevBattle을 직접 실행한 경우
                     ShowPartySetup();
                 }
-                else if (run.StageResult.HasValue)
+                else if (run.PendingReward != null || run.LastBattleGains != default)
                 {
-                    ShowPanel(runResultPanel.gameObject);
-                    runResultPanel.Show(run, ShowPartySetup);
-                    RunManager.EndRun();
+                    ShowPanel(rewardPanel.gameObject);
+                    rewardPanel.Show(run, ClaimReward, SkipReward);
                 }
                 else
                 {
-                    ShowMap(run);
+                    ContinueAfterBattle(run);
                 }
                 return;
             }
@@ -102,6 +102,7 @@ namespace OZGL.Progression
             partySetupPanel.SetActive(panel == partySetupPanel);
             stageSelectPanel.gameObject.SetActive(panel == stageSelectPanel.gameObject);
             nodeMapPanel.gameObject.SetActive(panel == nodeMapPanel.gameObject);
+            rewardPanel.gameObject.SetActive(panel == rewardPanel.gameObject);
             runResultPanel.gameObject.SetActive(panel == runResultPanel.gameObject);
         }
 
@@ -153,6 +154,34 @@ namespace OZGL.Progression
         {
             ShowPanel(nodeMapPanel.gameObject);
             nodeMapPanel.Show(run, StartBattle);
+        }
+
+        private void ContinueAfterBattle(RunData run)
+        {
+            if (!run.StageResult.HasValue)
+            {
+                ShowMap(run);
+                return;
+            }
+
+            ShowPanel(runResultPanel.gameObject);
+            runResultPanel.Show(run, ShowPartySetup);
+            RunManager.EndRun();
+        }
+
+        public void ClaimReward(string itemId)
+        {
+            var run = RunManager.Current;
+            if (rewardPanel.gameObject.activeSelf && run != null && run.TryClaimReward(itemId))
+                ContinueAfterBattle(run);
+        }
+
+        public void SkipReward()
+        {
+            var run = RunManager.Current;
+            if (rewardPanel.gameObject.activeSelf && run != null &&
+                (run.PendingReward == null || run.TrySkipReward()))
+                ContinueAfterBattle(run);
         }
 
         private void StartBattle(int nodeId)
