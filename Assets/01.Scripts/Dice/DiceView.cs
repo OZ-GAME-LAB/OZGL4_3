@@ -136,6 +136,8 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
 
 
+
+
     // 이 UI가 표현 중인 주사위 데이터 반환
     public Dice GetDice()
     {
