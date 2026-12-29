@@ -6,40 +6,123 @@ using UnityEngine;
 public class EnemyIntentView : MonoBehaviour
 {
     [SerializeField] private TextMeshPro label;
+    [SerializeField] private Transform uiAnchor;
 
-    private readonly StringBuilder intentBuilder = new(128);
-    private readonly List<EnemyIntent> shownIntents = new(4);
+    private readonly StringBuilder intentBuilder = new(256);
+    private readonly List<EnemyIntent> shownIntents = new(8);
+
+    private EnemyIntentPanel panel;
+
+    private bool isManagerSubscribed;
+
+    private void Start()
+    {
+        SubscribeManager();
+    }
+
+    private void SubscribeManager()
+    {
+        if (isManagerSubscribed || UIManager.Instance == null)
+            return;
+
+        UIManager.Instance.CanvasRegistered -= RefreshDisplay;
+        UIManager.Instance.CanvasRegistered += RefreshDisplay;
+        isManagerSubscribed = true;
+    }
 
     public void Show(List<EnemyIntent> intents)
     {
-        if (label == null)
-            return;
-
         if (intents == null || intents.Count == 0)
         {
             Clear();
             return;
         }
 
+        SubscribeManager();
+
         if (IsSameDisplay(intents))
+            return;
+
+        shownIntents.Clear();
+        shownIntents.AddRange(intents);
+
+        RefreshDisplay();
+    }
+
+    private void RefreshDisplay()
+    {
+        if (shownIntents.Count == 0)
+            return;
+
+        if (UIManager.Instance != null && uiAnchor != null)
+        {
+            if (panel == null)
+                panel = UIManager.Instance.RentEnemyPanel(uiAnchor);
+
+            if (panel != null && panel.TryShow(shownIntents))
+            {
+                if (label != null)
+                    label.enabled = false;
+
+                return;
+            }
+        }
+
+        // 아이콘을 표시할 수 없을 때 기존 텍스트 사용
+        ReleasePanel();
+        ShowText();
+    }
+
+    private void ShowText()
+    {
+        if (label == null)
             return;
 
         intentBuilder.Clear();
 
-        for (int i = 0; i < intents.Count; i++)
+        for (int i = 0; i < shownIntents.Count; i++)
         {
             if (i > 0)
                 intentBuilder.AppendLine();
 
-            AppendAction(intents[i]);
+            AppendAction(shownIntents[i]);
         }
 
+        label.enabled = true;
         label.SetText(intentBuilder);
-
-        shownIntents.Clear();
-        shownIntents.AddRange(intents);        
     }
 
+    //public void Show(List<EnemyIntent> intents)
+    //{
+    //    if (label == null)
+    //        return;
+
+    //    if (intents == null || intents.Count == 0)
+    //    {
+    //        Clear();
+    //        return;
+    //    }
+
+    //    if (IsSameDisplay(intents))
+    //        return;
+
+    //    intentBuilder.Clear();
+
+    //    for (int i = 0; i < intents.Count; i++)
+    //    {
+    //        if (i > 0)
+    //            intentBuilder.AppendLine();
+
+    //        AppendAction(intents[i]);
+    //    }
+
+    //    label.SetText(intentBuilder);
+
+    //    shownIntents.Clear();
+    //    shownIntents.AddRange(intents);        
+    //}
+
+    #region Append Method
     private void AppendAction(EnemyIntent intent)
     {
         switch (intent.type)
@@ -115,6 +198,7 @@ public class EnemyIntentView : MonoBehaviour
         intentBuilder.Append("x");
         intentBuilder.Append(intent.count);
     }
+    #endregion    
 
     private bool IsSameDisplay(List<EnemyIntent> intents)
     {
@@ -141,9 +225,40 @@ public class EnemyIntentView : MonoBehaviour
 
     public void Clear()
     {
-        if (label != null)
-            label.SetText(string.Empty);
+        ReleasePanel();
 
         shownIntents.Clear();
+
+        if (label != null)
+            label.SetText(string.Empty);
+    }
+
+    //public void Clear()
+    //{
+    //    if (label != null)
+    //        label.SetText(string.Empty);
+
+    //    shownIntents.Clear();
+    //}
+
+    private void ReleasePanel()
+    {
+        if (panel == null)
+            return;
+
+        if (UIManager.Instance != null)
+            UIManager.Instance.ReturnEnemyPanel(panel, uiAnchor);
+
+        panel = null;
+    }
+
+    private void OnDisable()
+    {
+        if (isManagerSubscribed && UIManager.Instance != null)
+            UIManager.Instance.CanvasRegistered -= RefreshDisplay;
+
+        isManagerSubscribed = false;
+
+        Clear();
     }
 }

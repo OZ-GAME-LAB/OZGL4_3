@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e98c4608f27f0a349a1cfc6ae9cf82d8, type: 3}
+  m_Name: Encounter_02_BackAlleyAmbush
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyEncounterData
+  enemySpawnDatas:
+  - prefab: {fileID: 5656909869573409253, guid: d6209018a39e30f4f8b1812892b82b72, type: 3}
+    posIndex: 0
+  - prefab: {fileID: 4704531119092942020, guid: cc48ffce76d8aba4996a319bb6541fdb, type: 3}
+    posIndex: 1

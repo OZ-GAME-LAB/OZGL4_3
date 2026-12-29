@@ -272,90 +272,6 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 8019137772635676217}
   m_maskType: 0
---- !u!1 &8589245526291652785
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2553722194190474678}
-  - component: {fileID: 4690041904771624824}
-  - component: {fileID: 6155122244463949991}
-  - component: {fileID: 810000000000000010}
-  m_Layer: 0
-  m_Name: Enemy_Raider
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2553722194190474678
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8589245526291652785}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 810000000000000002}
-  - {fileID: 2501689069799979461}
-  - {fileID: 1694757846847758823}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4690041904771624824
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8589245526291652785}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f66e1470f133b524996f0c175a80ecbe, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Elite_Trio
-  data: {fileID: 11400000, guid: a6826ff958e57384586c7fe363a766d2, type: 2}
-  patternData: {fileID: 11400000, guid: 4b6cef3add9c8e24498329f06e7feabc, type: 2}
-  intentView: {fileID: 6155122244463949991}
-  phasePatternData: {fileID: 0}
-  memberId: 1
-  partnerAId: 0
-  afterPartnerA:
-    hpThreshold: 0
-    stunOnTransition: 0
-    pattern: {fileID: 11400000, guid: 5760c3db032cd5f4eaddbe12687a605f, type: 2}
-    firstTurnOnlyOnce: 1
-  afterPartnerB:
-    hpThreshold: 0
-    stunOnTransition: 0
-    pattern: {fileID: 11400000, guid: 666f9179d6b10954787e18101083f8b0, type: 2}
-    firstTurnOnlyOnce: 1
-  afterBoth:
-    hpThreshold: 0
-    stunOnTransition: 0
-    pattern: {fileID: 11400000, guid: 537db11ee8ef28242be8d12b2419d149, type: 2}
-    firstTurnOnlyOnce: 1
-  healthView: {fileID: 810000000000000010}
---- !u!114 &6155122244463949991
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8589245526291652785}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ff0fb6535752d0344915af116a860e78, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyIntentView
-  label: {fileID: 1622150285476640697}
 --- !u!1 &810000000000000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -382,7 +298,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 810000000000000001}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.75, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -462,7 +378,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "체력 25/25"
+  m_text: "\uCCB4\uB825 25/25"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
   m_sharedMaterial: {fileID: 3766872403132149712, guid: 8cae42197fe56f445a5b8b9d7e9ca4d9, type: 2}
@@ -537,6 +453,123 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 810000000000000003}
   m_maskType: 0
+--- !u!1 &8211311538680508360
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5506315083039791146}
+  m_Layer: 0
+  m_Name: IntentAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5506315083039791146
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8211311538680508360}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2553722194190474678}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8589245526291652785
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2553722194190474678}
+  - component: {fileID: 4690041904771624824}
+  - component: {fileID: 6155122244463949991}
+  - component: {fileID: 810000000000000010}
+  m_Layer: 0
+  m_Name: Enemy_Raider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2553722194190474678
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8589245526291652785}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 810000000000000002}
+  - {fileID: 2501689069799979461}
+  - {fileID: 1694757846847758823}
+  - {fileID: 5506315083039791146}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4690041904771624824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8589245526291652785}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f66e1470f133b524996f0c175a80ecbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Elite_Trio
+  data: {fileID: 11400000, guid: a6826ff958e57384586c7fe363a766d2, type: 2}
+  patternData: {fileID: 11400000, guid: 4b6cef3add9c8e24498329f06e7feabc, type: 2}
+  intentView: {fileID: 6155122244463949991}
+  phasePatternData: {fileID: 0}
+  memberId: 1
+  partnerAId: 0
+  afterPartnerA:
+    hpThreshold: 0
+    stunOnTransition: 0
+    pattern: {fileID: 11400000, guid: 5760c3db032cd5f4eaddbe12687a605f, type: 2}
+    firstTurnOnlyOnce: 1
+  afterPartnerB:
+    hpThreshold: 0
+    stunOnTransition: 0
+    pattern: {fileID: 11400000, guid: 666f9179d6b10954787e18101083f8b0, type: 2}
+    firstTurnOnlyOnce: 1
+  afterBoth:
+    hpThreshold: 0
+    stunOnTransition: 0
+    pattern: {fileID: 11400000, guid: 537db11ee8ef28242be8d12b2419d149, type: 2}
+    firstTurnOnlyOnce: 1
+  healthView: {fileID: 810000000000000010}
+--- !u!114 &6155122244463949991
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8589245526291652785}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff0fb6535752d0344915af116a860e78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyIntentView
+  label: {fileID: 1622150285476640697}
+  uiAnchor: {fileID: 5506315083039791146}
 --- !u!114 &810000000000000010
 MonoBehaviour:
   m_ObjectHideFlags: 0
