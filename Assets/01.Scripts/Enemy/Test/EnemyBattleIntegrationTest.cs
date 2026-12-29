@@ -21,8 +21,8 @@ namespace EnemyTesting
 
         private List<(BattleUnit Unit, PartyMember Member)> playerParty;
         private Dictionary<EnemyController, BattleUnit> enemyUnits;
-        private List<(EnemyController Enemy, EnemyIntent Intent)> enemyIntents;
         private MethodInfo checkBattleEnd;
+        private MethodInfo prepareEnemyIntents;
         private bool initialized;
         private bool ownsSpawnedEnemies;
         private bool applyingPlayerAction;
@@ -33,7 +33,6 @@ namespace EnemyTesting
         private readonly List<EnemyController> spawnResults = new(5);
         private readonly List<string> enemyNames = new(5);
         private readonly List<(BattleUnit Unit, PartyMember Member)> initialPlayers = new(1);
-        private readonly List<(EnemyController Enemy, EnemyIntent Intent)> preparedIntents = new(5);
         private readonly StringBuilder statusBuilder = new(256);
 
         private void Start()
@@ -58,10 +57,10 @@ namespace EnemyTesting
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             FieldInfo partyField = typeof(BattleController).GetField("playerParty", flags);
             FieldInfo unitsField = typeof(BattleController).GetField("enemyUnits", flags);
-            FieldInfo intentsField = typeof(BattleController).GetField("enemyIntents", flags);
             MethodInfo initializeBattle = typeof(BattleController).GetMethod("InitializeBattle", flags);
             checkBattleEnd = typeof(BattleController).GetMethod("CheckBattleEnd", flags);
-            if (partyField == null || unitsField == null || intentsField == null ||
+            prepareEnemyIntents = typeof(BattleController).GetMethod("PrepareEnemyIntents", flags);
+            if (partyField == null || unitsField == null || prepareEnemyIntents == null ||
                 initializeBattle == null || checkBattleEnd == null)
             {
                 Fail("전투의 적 등록 및 상태 조회 경로를 확인하세요.");
@@ -92,10 +91,8 @@ namespace EnemyTesting
                 as List<(BattleUnit Unit, PartyMember Member)>;
             enemyUnits = unitsField.GetValue(battleController)
                 as Dictionary<EnemyController, BattleUnit>;
-            enemyIntents = intentsField.GetValue(battleController)
-                as List<(EnemyController Enemy, EnemyIntent Intent)>;
             if (playerParty == null || playerParty.Count != 1 || enemyUnits == null ||
-                enemyIntents == null || enemyUnits.Count != spawnResults.Count ||
+                enemyUnits.Count != spawnResults.Count ||
                 battleController.State != BattleState.PlayerTurn)
             {
                 Fail("전투 초기화 실패. Console과 연결 데이터를 확인하세요.");
@@ -189,29 +186,22 @@ namespace EnemyTesting
             refreshingIntents = true;
             try
             {
-                preparedIntents.Clear();
                 foreach (EnemyController enemy in spawnResults)
                 {
                     if (enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit) || unit.IsDead)
                         continue;
                     enemy.RefreshPhase();
-                    if (!enemy.TryGetIntent(enemy.TurnNumber, playerParty[0].Unit.Id,
-                        out EnemyIntent intent))
-                    {
-                        enemyIntents.Clear();
-                        foreach (EnemyController other in spawnResults)
-                            if (other != null)
-                                other.ClearIntent();
-                        Fail("행동 예고 갱신 실패. 테스트를 초기화하세요.");
-                        return false;
-                    }
-                    preparedIntents.Add((enemy, intent));
                 }
-                enemyIntents.Clear();
-                enemyIntents.AddRange(preparedIntents);
-                foreach (var entry in preparedIntents)
-                    entry.Enemy.ShowIntent(entry.Intent);
-                return true;
+
+                // 전투 쪽의 목록 조회·검증·대상 지정·예고 표시를 그대로 사용합니다.
+                if ((bool)prepareEnemyIntents.Invoke(battleController, null))
+                    return true;
+
+                foreach (EnemyController enemy in spawnResults)
+                    if (enemy != null)
+                        enemy.ClearIntent();
+                Fail("행동 목록 갱신 실패. 패턴과 전투에서 지원하는 행동을 확인하세요.");
+                return false;
             }
             finally
             {

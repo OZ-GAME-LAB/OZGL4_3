@@ -12,4 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e446c5acf13aa8943851770ca51305d8, type: 3}
   m_Name: Debuff_Settings
   m_EditorClassIdentifier: Assembly-CSharp::DebuffSettingsData
-  vulnerableDamageIncreasePercent: 25
+  vulnerableDamageIncreasePercent: 50
+  weakDamageDecreasePercent: 25

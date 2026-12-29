@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TMPro;
@@ -23,11 +24,12 @@ namespace EnemyTesting
             public BattleUnit unit;
             public EnemyUnitState initialState;
             public EnemyUnitState state;
-            public EnemyIntent intent;
+            public readonly List<EnemyIntent> intents = new(4);
             public bool hasIntent;
         }
 
         private readonly List<EnemyEntry> enemyEntries = new();
+        private readonly StringBuilder actionSummary = new(256);
         private BattleUnit playerUnit;
         private GameObject playerTemplate;
         private bool initialized;
@@ -181,6 +183,7 @@ namespace EnemyTesting
             }
 
             entry.hasIntent = false;
+            entry.intents.Clear();
             entry.controller?.ClearIntent();
             if (enemyEntries.TrueForAll(enemy => enemy.unit.IsDead))
                 StopBattle("승리");
@@ -222,45 +225,72 @@ namespace EnemyTesting
                     if (entry.unit.IsDead)
                         continue;
 
-                    if (!entry.hasIntent ||
-                        (entry.intent.type == EnemyActionType.Attack &&
-                        (entry.intent.targetId != playerUnit.Id || entry.intent.count < 1)))
+                    if (!ValidateIntents(entry))
                     {
                         StopBattle($"적 {entry.unit.Id}의 행동 예고를 확인하세요.");
                         return;
                     }
                 }
 
-                List<string> actions = new();
+                actionSummary.Clear();
                 foreach (EnemyEntry entry in enemyEntries)
                 {
                     if (entry.unit.IsDead)
                         continue;
 
                     entry.unit.ResetBlock();
-                    bool executed = await EnemyActionExecutor.Execute(
-                        entry.intent, entry.unit, playerUnit, ctk);
+                    int actionId = entry.intents[0].actionId;
 
-                    // 초기화 또는 비활성화 후에는 이전 턴의 결과를 반영하지 않습니다.
-                    if (ctk.IsCancellationRequested)
-                        return;
+                    foreach (EnemyIntent intent in entry.intents)
+                    {
+                        if (ctk.IsCancellationRequested)
+                            return;
 
-                    SyncEnemyState(entry);
-                    player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
-                    if (!executed || !entry.controller.CompleteAction(entry.intent.actionId))
+                        bool needsTarget = intent.type == EnemyActionType.Attack
+                            || intent.type == EnemyActionType.Debuff;
+                        BattleUnit target = needsTarget ? playerUnit : null;
+                        bool executed = await EnemyActionExecutor.Execute(
+                            intent, entry.unit, target, ctk);
+
+                        // 초기화 또는 비활성화 후에는 이전 턴의 결과를 반영하지 않습니다.
+                        if (ctk.IsCancellationRequested)
+                            return;
+
+                        SyncEnemyState(entry);
+                        player.ApplyBattleHealth(playerUnit.CurrentHP, playerUnit.MaxHP);
+                        if (!executed)
+                        {
+                            StopBattle($"적 {entry.unit.Id}의 행동 처리에 실패했습니다.");
+                            return;
+                        }
+
+                        if (actionSummary.Length > 0)
+                            actionSummary.Append(" / ");
+                        actionSummary.Append("적 ").Append(entry.unit.Id).Append(": ")
+                            .Append(intent.type).Append(' ').Append(intent.value);
+
+                        if (playerUnit.IsDead)
+                        {
+                            lastAction = actionSummary.ToString();
+                            StopBattle("패배");
+                            return;
+                        }
+                    }
+
+                    if (!entry.controller.CompleteAction(actionId))
                     {
                         StopBattle($"적 {entry.unit.Id}의 행동 처리에 실패했습니다.");
                         return;
                     }
 
-                    actions.Add($"적 {entry.unit.Id}: {entry.intent.type} {entry.intent.value}");
                     entry.hasIntent = false;
+                    entry.intents.Clear();
                     entry.controller.RefreshPhase();
                     if (playerUnit.IsDead)
                         break;
                 }
 
-                lastAction = string.Join(" / ", actions);
+                lastAction = actionSummary.ToString();
                 if (playerUnit.IsDead)
                 {
                     StopBattle("패배");
@@ -326,14 +356,15 @@ namespace EnemyTesting
         private void UpdateIntent(EnemyEntry entry)
         {
             entry.hasIntent = false;
+            entry.intents.Clear();
             if (entry.unit.IsDead || entry.controller == null)
             {
                 entry.controller?.ClearIntent();
                 return;
             }
 
-            entry.hasIntent = entry.controller.TryGetIntent(
-                entry.controller.TurnNumber, playerUnit.Id, out entry.intent);
+            entry.hasIntent = entry.controller.TryGetIntents(
+                entry.controller.TurnNumber, entry.intents);
             if (!entry.hasIntent)
             {
                 entry.controller.ClearIntent();
@@ -341,7 +372,60 @@ namespace EnemyTesting
                 return;
             }
 
-            entry.controller.ShowIntent(entry.intent);
+            // 이 독립 테스트는 플레이어가 한 명이므로 전방·후방·전체 대상이 같습니다.
+            for (int i = 0; i < entry.intents.Count; i++)
+            {
+                EnemyIntent intent = entry.intents[i];
+                if (intent.type == EnemyActionType.Attack || intent.type == EnemyActionType.Debuff)
+                {
+                    intent.targetId = playerUnit.Id;
+                    entry.intents[i] = intent;
+                }
+            }
+
+            if (!ValidateIntents(entry))
+            {
+                StopBattle($"적 {entry.unit.Id}의 행동 예고를 확인하세요.");
+                return;
+            }
+
+            entry.controller.ShowIntents(entry.intents);
+        }
+
+        private bool ValidateIntents(EnemyEntry entry)
+        {
+            if (!entry.hasIntent || entry.intents.Count == 0)
+                return false;
+
+            int actionId = entry.intents[0].actionId;
+            foreach (EnemyIntent intent in entry.intents)
+            {
+                if (intent.actionId != actionId || intent.value < 0f
+                    || float.IsNaN(intent.value) || float.IsInfinity(intent.value))
+                    return false;
+
+                switch (intent.type)
+                {
+                    case EnemyActionType.Attack:
+                        if (intent.targetId != playerUnit.Id || intent.count < 1)
+                            return false;
+                        break;
+                    case EnemyActionType.Debuff:
+                        if (intent.targetId != playerUnit.Id || intent.count < 1
+                            || intent.value < 1f || intent.value != (int)intent.value
+                            || intent.debuffType == DebuffType.None)
+                            return false;
+                        break;
+                    case EnemyActionType.Defend:
+                    case EnemyActionType.Buff:
+                    case EnemyActionType.Stunned:
+                        break;
+                    default:
+                        return false;
+                }
+            }
+
+            return true;
         }
 
         private void SyncEnemyState(EnemyEntry entry)
@@ -361,6 +445,7 @@ namespace EnemyTesting
             foreach (EnemyEntry entry in enemyEntries)
             {
                 entry.hasIntent = false;
+                entry.intents.Clear();
                 entry.controller?.ClearIntent();
             }
         }
@@ -392,9 +477,15 @@ namespace EnemyTesting
                 GUILayout.Space(8);
                 GUILayout.Label($"적 {entry.unit.Id} ({entry.displayName}) " +
                     $"체력 {entry.unit.CurrentHP} / {entry.unit.MaxHP} ({entry.unit.Block})");
-                GUILayout.Label(entry.hasIntent
-                    ? $"예고: {entry.intent.type}, 수치 {entry.intent.value}, 횟수 {entry.intent.count}"
-                    : "행동 예고 없음");
+                if (entry.hasIntent)
+                {
+                    foreach (EnemyIntent intent in entry.intents)
+                        GUILayout.Label($"예고: {intent.type}, 수치 {intent.value}, 횟수 {intent.count}");
+                }
+                else
+                {
+                    GUILayout.Label("행동 예고 없음");
+                }
 
                 GUI.enabled = !battleEnded && turnCancellation == null && !entry.unit.IsDead;
                 if (GUILayout.Button($"적 {entry.unit.Id}에게 피해 5"))

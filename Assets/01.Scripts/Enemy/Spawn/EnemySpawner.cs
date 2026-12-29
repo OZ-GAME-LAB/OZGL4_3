@@ -4,6 +4,7 @@ using System.Collections.Generic;
 public class EnemySpawner : MonoBehaviour
 {
     [SerializeField] private List<Transform> spawnPoints = new();
+
     private readonly List<EnemyController> spawnedEnemies = new();
 
     private readonly HashSet<int> usedPos = new();
@@ -51,6 +52,9 @@ public class EnemySpawner : MonoBehaviour
             }
         }
 
+        foreach (EnemyController enemy in spawnedEnemies)
+            enemy.InitializeAllies(spawnedEnemies);
+
         result.AddRange(spawnedEnemies);
         return true;
     }
@@ -91,7 +95,9 @@ public class EnemySpawner : MonoBehaviour
 
     private EnemyController CreateEnemy(EnemyController prefab, Transform spawnPoint)
     {
-        return Instantiate(prefab, spawnPoint.position, spawnPoint.rotation, transform);
+        EnemyController enemy = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation, transform);
+
+        return enemy;
     }
 
     public void DespawnAll()
