@@ -20,6 +20,7 @@ public class BattleController : MonoBehaviour
     private readonly List<EnemyController> enemies = new();
     private readonly Dictionary<EnemyController, BattleUnit> enemyUnits = new();
     private readonly List<(EnemyController Enemy, EnemyIntent Intent)> enemyIntents = new();
+    private readonly EnemyMarks enemyMarks = new();
     private BattleEnemyTurnHandler enemyTurnHandler;
 
     private IReadOnlyList<RunPartyMember> runParty;
@@ -31,6 +32,47 @@ public class BattleController : MonoBehaviour
     public BattleState State { get; private set; } = BattleState.None;
 
     public event Action<BattleResult> BattleEnded;
+    public event Action<int> PlayerDamagePreviewChanged;
+
+    public void GetPlayerDamagePreviews(EnemyIntent intent, List<BattleUnit.DamagePreview> results)
+    {
+        if (results == null)
+        {
+            return;
+        }
+
+        results.Clear();
+
+        if (State == BattleState.None || State == BattleState.Finished || intent.type != EnemyActionType.Attack || intent.count < 1)
+        {
+            return;
+        }
+
+        foreach (var player in playerParty)
+        {
+            BattleUnit unit = player.Unit;
+
+            if (unit.IsDead || (intent.targetType != EnemyTargetType.All && unit.Id != intent.targetId))
+            {
+                continue;
+            }
+
+            results.Add(unit.PreviewDamage((int)intent.value, intent.count));
+        }
+    }
+
+    private void HandlePlayerDamagePreviewChanged(int targetId)
+    {
+        PlayerDamagePreviewChanged?.Invoke(targetId);
+    }
+
+    private void UnsubscribePlayers()
+    {
+        foreach (var player in playerParty)
+        {
+            player.Unit.DamagePreviewChanged -= HandlePlayerDamagePreviewChanged;
+        }
+    }
 
     private void Start()
     {
@@ -208,8 +250,14 @@ public class BattleController : MonoBehaviour
 
         State = BattleState.Initializing;
 
+        enemyMarks.Clear();
         playerParty.Clear();
         playerParty.AddRange(players);
+
+        foreach (var player in playerParty)
+        {
+            player.Unit.DamagePreviewChanged += HandlePlayerDamagePreviewChanged;
+        }
 
         enemies.Clear();
         enemies.AddRange(enemyControllers);
@@ -244,6 +292,7 @@ public class BattleController : MonoBehaviour
 
         if (State == BattleState.Initializing)
         {
+            UnsubscribePlayers();
             UnsubscribeEnemies();
             enemyIntents.Clear();
             enemyUnits.Clear();
@@ -343,6 +392,7 @@ public class BattleController : MonoBehaviour
 
     private void OnDestroy()
     {
+        UnsubscribePlayers();
         UnsubscribeEnemies();
     }
 
@@ -475,9 +525,26 @@ public class BattleController : MonoBehaviour
 
         try
         {
-            if (!BattleSkillResolver.TryUseSkill(playerParty[currentPlayerIndex], dice.GetFace(), slotId, TryAttackFrontEnemy))
+            EnemyController enemy = BattleTargetResolver.GetLivingEnemy(enemies, enemyUnits, EnemyTargetType.Front);
+            BattleUnit target = enemy != null ? enemyUnits[enemy] : null;
+
+            if (!BattleSkillResolver.TryUseSkill(playerParty[currentPlayerIndex], dice.GetFace(), slotId, target, enemyMarks, out SkillEffectType appliedType))
             {
                 return false;
+            }
+
+            if (appliedType == SkillEffectType.Attack && (target.CurrentHP != enemy.NowHp || target.Block != enemy.EnemyBlock))
+            {
+                SyncEnemyState(enemy);
+
+                if (!target.IsDead && enemy != null)
+                {
+                    enemy.RefreshPhase();
+                }
+            }
+            else if (appliedType == SkillEffectType.Heal)
+            {
+                RefreshCharacterHp();
             }
 
             RefreshSkillPanel();
@@ -626,6 +693,7 @@ public class BattleController : MonoBehaviour
             player.Unit.EndEnemyTurnDebuffs();
         }
 
+        enemyMarks.TickEnemyTurn();
         StartPlayerTurn();
     }
 
@@ -660,6 +728,7 @@ public class BattleController : MonoBehaviour
 
         State = BattleState.Finished;
         currentPlayerIndex = -1;
+        UnsubscribePlayers();
         UnsubscribeEnemies();
 
         foreach (EnemyController enemy in enemies)
@@ -670,6 +739,7 @@ public class BattleController : MonoBehaviour
             }
 
             enemy.ClearIntent();
+            enemyMarks.Clear();
         }
 
         enemyIntents.Clear();
@@ -716,9 +786,9 @@ public class BattleController : MonoBehaviour
         for (int i = 0; i < playerParty.Count; i++)
         {
             BattleUnit unit = playerParty[i].Unit;
-            string status = unit.IsDead ? "Dead" : $"HP {unit.CurrentHP}/{unit.MaxHP}  Block {unit.Block}";
+            string status = unit.IsDead ? "Dead" : $"HP {unit.CurrentHP}/{unit.MaxHP}  Block {unit.Block}  Weak {unit.WeakTurns}  Vuln {unit.VulnerableTurns}";
 
-            GUI.Label(new Rect(35, 70 + i * 40, 470, 35), $"ID {unit.Id}  {playerParty[i].Member.Data.characterName}  {status}", style);
+            GUI.Label(new Rect(35, 70 + i * 40, 470, 35), $"P{i + 1}  {status}", style);
         }
     }
 #endif

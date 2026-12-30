@@ -1,9 +1,9 @@
-﻿using System;
-
-internal static class BattleSkillResolver
+﻿internal static class BattleSkillResolver
 {
-    public static bool TryUseSkill((BattleUnit Unit, PartyMember Member) player, int face, int slotId, Func<int, bool> tryAttack)
+    public static bool TryUseSkill((BattleUnit Unit, PartyMember Member) player, int face, int slotId, BattleUnit target, EnemyMarks marks, out SkillEffectType appliedType)
     {
+        appliedType = default;
+
         if (face < 1 || face > 6 || player.Unit == null || player.Unit.IsDead || player.Member == null)
         {
             return false;
@@ -21,11 +21,12 @@ internal static class BattleSkillResolver
                 return false;
             }
 
-            if (!ApplySkillEffect(effect, player.Unit, player.Member, tryAttack))
+            if (!ApplySkillEffect(effect, player.Unit, player.Member, target, marks))
             {
                 return false;
             }
 
+            appliedType = effect.type;
             slot.MarkUsed();
             return true;
         }
@@ -33,9 +34,14 @@ internal static class BattleSkillResolver
         return false;
     }
 
-    private static bool ApplySkillEffect(SkillEffect effect, BattleUnit caster, PartyMember member, Func<int, bool> tryAttack)
+    private static bool ApplySkillEffect(SkillEffect effect, BattleUnit caster, PartyMember member, BattleUnit target, EnemyMarks marks)
     {
         if (effect == null || effect.value <= 0)
+        {
+            return false;
+        }
+
+        if ((effect.type == SkillEffectType.Attack || effect.type == SkillEffectType.Mark) && (target == null || target.IsDead))
         {
             return false;
         }
@@ -43,8 +49,22 @@ internal static class BattleSkillResolver
         switch (effect.type)
         {
             case SkillEffectType.Attack:
-                int damage = caster.GetAttackDamage(member.Buff.ApplyToAttack(effect.value));
-                return tryAttack(damage);
+                int damage = MarkRules.CalcDamage(effect.value, member.Buff.AttackBonus, marks.IsMarked(target.Id), effect.doubleIfMarked, 1f);
+                target.TakeDamage(caster.GetAttackDamage(damage));
+                return true;
+
+            case SkillEffectType.Heal:
+                if (!caster.TryHeal(effect.value))
+                {
+                    return false;
+                }
+
+                member.CurrentHp = caster.CurrentHP;
+                return true;
+
+            case SkillEffectType.Mark:
+                marks.Apply(target.Id, effect.value);
+                return true;
 
             case SkillEffectType.Defense:
                 caster.AddBlock(effect.value);

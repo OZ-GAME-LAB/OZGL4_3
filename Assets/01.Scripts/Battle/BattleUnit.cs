@@ -1,6 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
+
 public class BattleUnit
 {
     public int Id { get; }
@@ -15,6 +16,36 @@ public class BattleUnit
 
     private DebuffSettingsData debuffSettings;
     private bool vulnerableJustApplied;
+
+    public event Action<int> DamagePreviewChanged;
+
+    public readonly struct DamagePreview
+    {
+        public int TargetId { get; }
+        public int CurrentHP { get; }
+        public int Block { get; }
+        public int VulnerableTurns { get; }
+        public int WeakTurns { get; }
+        public float Multiplier { get; }
+        public int DamagePerHit { get; }
+        public int BlockedDamage { get; }
+        public int HpLoss { get; }
+
+        internal DamagePreview(BattleUnit unit, float multiplier, int damagePerHit, int hitCount)
+        {
+            TargetId = unit.Id;
+            CurrentHP = unit.CurrentHP;
+            Block = unit.Block;
+            VulnerableTurns = unit.VulnerableTurns;
+            WeakTurns = unit.WeakTurns;
+            Multiplier = multiplier;
+            DamagePerHit = damagePerHit;
+
+            long total = (long)damagePerHit * hitCount;
+            BlockedDamage = (int)Math.Min(Block, total);
+            HpLoss = (int)Math.Min(CurrentHP, total - BlockedDamage);
+        }
+    }
 
     public BattleUnit(int id, int maxHP) : this(id, maxHP, maxHP, 0, 0f, 1f)
     {
@@ -38,6 +69,17 @@ public class BattleUnit
 
     public void ClearDebuffs()
     {
+        if (VulnerableTurns == 0 && WeakTurns == 0)
+        {
+            return;
+        }
+
+        ResetDebuffState();
+        DamagePreviewChanged?.Invoke(Id);
+    }
+
+    private void ResetDebuffState()
+    {
         vulnerableJustApplied = false;
         VulnerableTurns = 0;
         WeakTurns = 0;
@@ -58,11 +100,21 @@ public class BattleUnit
                     vulnerableJustApplied = true;
                 }
 
-                VulnerableTurns = (int)Math.Min(int.MaxValue, (long)VulnerableTurns + duration);
+                if (VulnerableTurns < int.MaxValue)
+                {
+                    VulnerableTurns = (int)Math.Min(int.MaxValue, (long)VulnerableTurns + duration);
+                    DamagePreviewChanged?.Invoke(Id);
+                }
+
                 return true;
 
             case DebuffType.Weak:
-                WeakTurns = (int)Math.Min(int.MaxValue, (long)WeakTurns + duration);
+                if (WeakTurns < int.MaxValue)
+                {
+                    WeakTurns = (int)Math.Min(int.MaxValue, (long)WeakTurns + duration);
+                    DamagePreviewChanged?.Invoke(Id);
+                }
+
                 return true;
 
             default:
@@ -75,6 +127,7 @@ public class BattleUnit
         if (WeakTurns > 0)
         {
             WeakTurns--;
+            DamagePreviewChanged?.Invoke(Id);
         }
     }
 
@@ -89,6 +142,7 @@ public class BattleUnit
         if (VulnerableTurns > 0)
         {
             VulnerableTurns--;
+            DamagePreviewChanged?.Invoke(Id);
         }
     }
 
@@ -109,13 +163,8 @@ public class BattleUnit
         return Mathf.RoundToInt(damage * multiplier);
     }
 
-    public int TakeDamage(int damage)
+    public DamagePreview PreviewDamage(int damage, int hitCount = 1)
     {
-        if (IsDead || damage <= 0)
-        {
-            return 0;
-        }
-
         float multiplier = DamageTakenMultiplier;
 
         if (VulnerableTurns > 0)
@@ -123,20 +172,47 @@ public class BattleUnit
             multiplier *= 1f + Mathf.Max(0f, debuffSettings.vulnerableDamageIncreasePercent) / 100f;
         }
 
-        int appliedDamage = Mathf.Max(0, Mathf.RoundToInt(damage * multiplier));
+        int perHit = 0;
 
-        int blockedDamage = Math.Min(Block, appliedDamage);
-        Block -= blockedDamage;
+        if (!IsDead && damage > 0 && hitCount > 0)
+        {
+            perHit = Mathf.Max(0, Mathf.RoundToInt(damage * multiplier));
+        }
 
-        int actualDamage = Math.Min(CurrentHP, appliedDamage - blockedDamage);
-        CurrentHP -= actualDamage;
+        return new DamagePreview(this, multiplier, perHit, Math.Max(0, hitCount));
+    }
+
+    public int TakeDamage(int damage)
+    {
+        DamagePreview preview = PreviewDamage(damage);
+
+        if (preview.BlockedDamage == 0 && preview.HpLoss == 0)
+        {
+            return 0;
+        }
+
+        Block -= preview.BlockedDamage;
+        CurrentHP -= preview.HpLoss;
 
         if (IsDead)
         {
-            ClearDebuffs();
+            ResetDebuffState();
         }
 
-        return actualDamage;
+        DamagePreviewChanged?.Invoke(Id);
+        return preview.HpLoss;
+    }
+
+    public bool TryHeal(int amount)
+    {
+        if (IsDead || amount <= 0 || CurrentHP >= MaxHP)
+        {
+            return false;
+        }
+
+        CurrentHP += Math.Min(amount, MaxHP - CurrentHP);
+        DamagePreviewChanged?.Invoke(Id);
+        return true;
     }
 
     public void AddBlock(int amount)
@@ -147,11 +223,18 @@ public class BattleUnit
         }
 
         Block += amount;
+        DamagePreviewChanged?.Invoke(Id);
     }
 
     public void ResetBlock()
     {
+        if (Block == 0)
+        {
+            return;
+        }
+
         Block = 0;
+        DamagePreviewChanged?.Invoke(Id);
     }
 
     public void AddAttackBonus(float amount)
@@ -171,6 +254,14 @@ public class BattleUnit
 
     public void SetDamageTakenMultiplier(float multiplier)
     {
-        DamageTakenMultiplier = Math.Max(0f, multiplier);
+        float next = Math.Max(0f, multiplier);
+
+        if (DamageTakenMultiplier == next)
+        {
+            return;
+        }
+
+        DamageTakenMultiplier = next;
+        DamagePreviewChanged?.Invoke(Id);
     }
 }

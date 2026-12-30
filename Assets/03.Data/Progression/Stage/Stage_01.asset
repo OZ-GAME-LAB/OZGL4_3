@@ -28,7 +28,7 @@ MonoBehaviour:
     nodeType: 1
     position: {x: 0, y: 150}
     nextNodeIds: 0200000003000000
-    encounter: {fileID: 11400000, guid: 0b6150e03ba01624984b0c2aec469e7b, type: 2}
+    encounter: {fileID: 11400000, guid: c032bb951a4a68e41a54eac825330fd4, type: 2}
     rewardOverride: {fileID: 0}
   - nodeId: 2
     nodeType: 1
