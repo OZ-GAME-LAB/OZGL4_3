@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: BattleSetup_AutoEnemy
   m_EditorClassIdentifier: Assembly-CSharp::OZGL.Progression.BattleSetup
   player: {fileID: 11400000, guid: f1890376af922d347bba1a5025deaefd, type: 2}
-  enemy: {fileID: 11400000, guid: 277749417c68caf42af1185ef55d20f0, type: 2}
-  enemyPattern: {fileID: 11400000, guid: dbd0c4d891db09449a9faf58c2766c1e, type: 2}
+  enemy: {fileID: 11400000, guid: 283f6a6aee774bbca85e6494db1c8a06, type: 2}
+  enemyPattern: {fileID: 11400000, guid: 2e6e71f2567043fe80ac23b611590b43, type: 2}

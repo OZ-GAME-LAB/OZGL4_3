@@ -24,19 +24,16 @@ public class EnemyActionSlotView : MonoBehaviour
 
     private void ShowValue(EnemyIntent intent)
     {
-        bool supportsCount = intent.type == EnemyActionType.Attack;
+        bool isAttack = intent.type == EnemyActionType.Attack;
+        bool hasRange = isAttack && intent.displayMaxValue > intent.value;
+        bool hasMultipleHits = isAttack && intent.count > 1;
 
-        if (supportsCount && intent.count > 1)
-        {
-            valueText.SetText(
-                "{0}x{1}",
-                intent.value,
-                intent.count);
-        }
+        if (hasRange)
+            valueText.SetText(hasMultipleHits ? "({0}~{1})x{2}" : "{0}~{1}", intent.value, intent.displayMaxValue, intent.count);
+        else if (hasMultipleHits)
+            valueText.SetText("{0}x{1}", intent.value, intent.count);
         else
-        {
             valueText.SetText("{0}", intent.value);
-        }
     }
 
     public void Clear()
