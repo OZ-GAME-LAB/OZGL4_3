@@ -127,6 +127,8 @@ public class ItemManager : MonoBehaviour
         }
 
         ItemData itemData;
+
+
         if (!_itemDatabase.TryGetItem(itemId, out itemData))
         {
             Debug.LogWarning("ItemManager: 등록되지 않은 itemId입니다: " + itemId);
@@ -184,6 +186,18 @@ public class ItemManager : MonoBehaviour
             case ItemEffectType.AddDice:
                 return ApplyAddDice(itemData.GetBonusDiceData());
 
+            case ItemEffectType.ModifySelectedFace:
+                return ApplyModifySelectedFace(itemData.GetEffectValue());
+
+            case ItemEffectType.RerollSelected:
+                return ApplyRerollSelected();
+
+            case ItemEffectType.SetSelectedFace:
+                return ApplySetSelectedFace(itemData.GetEffectValue());
+
+            case ItemEffectType.FlipSelectedFace:
+                return ApplyFlipSelectedFace();
+
             default:
                 return false;
         }
@@ -238,6 +252,74 @@ public class ItemManager : MonoBehaviour
     {
         Dice added = _diceManager.AddDice(bonusDiceData);
         return added != null;
+    }
+
+    // 단일 대상 아이템 사용 전 선택된 주사위가 있는지 공통 검사
+    private bool TryGetSelectedDiceId(out int selectedDiceId)
+    {
+        selectedDiceId = _diceManager.GetSelectedDiceId();
+        if (selectedDiceId == -1)
+        {
+            Debug.Log("ItemManager: 먼저 주사위를 1개 선택해야 사용할 수 있는 아이템입니다.");
+            return false;
+        }
+
+        return true;
+    }
+
+    // 선택한 주사위 1개의 눈금을 delta만큼 증감
+    private bool ApplyModifySelectedFace(int delta)
+    {
+        int selectedDiceId;
+        if (!TryGetSelectedDiceId(out selectedDiceId))
+        {
+            return false;
+        }
+
+        return _diceManager.ModifyDiceFace(selectedDiceId, delta);
+    }
+
+    // 선택한 주사위 1개만 다시 굴림
+    private bool ApplyRerollSelected()
+    {
+        int selectedDiceId;
+        if (!TryGetSelectedDiceId(out selectedDiceId))
+        {
+            return false;
+        }
+
+        return _diceManager.RerollDice(selectedDiceId);
+    }
+
+    // 선택한 주사위 1개의 눈금을 targetFace로 고정
+    private bool ApplySetSelectedFace(int targetFace)
+    {
+        int selectedDiceId;
+        if (!TryGetSelectedDiceId(out selectedDiceId))
+        {
+            return false;
+        }
+
+        return _diceManager.SetDiceFace(selectedDiceId, targetFace);
+    }
+
+    // 선택한 주사위 1개의 눈금을 반대면(7 - 현재 눈금)으로 뒤집음 (1↔6, 2↔5, 3↔4)
+    private bool ApplyFlipSelectedFace()
+    {
+        int selectedDiceId;
+        if (!TryGetSelectedDiceId(out selectedDiceId))
+        {
+            return false;
+        }
+
+        Dice targetDice;
+        if (!_diceManager.TryGetDice(selectedDiceId, out targetDice))
+        {
+            return false;
+        }
+
+        int flippedFace = 7 - targetDice.GetFace();
+        return _diceManager.SetDiceFace(selectedDiceId, flippedFace);
     }
 
     // 실제 런 중이면 RunData에서, 아니면 로컬 딕셔너리에서 개수 차감

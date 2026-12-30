@@ -320,8 +320,22 @@ public class IntegratedBattleTestRunner : MonoBehaviour
         }
     }
 
+    // 선택된 주사위가 있으면 우선 반환하고, 없으면 첫 번째 활성 주사위 반환
     private int FindFirstActiveDiceId()
     {
+        if (_diceManager != null)
+        {
+            int selectedId = _diceManager.GetSelectedDiceId();
+            if (selectedId >= 0)
+            {
+                Dice selectedDice;
+                if (_diceManager.TryGetDice(selectedId, out selectedDice))
+                {
+                    return selectedId;
+                }
+            }
+        }
+
         for (int i = 0; i < _currentDiceIds.Count; i++)
         {
             int id = _currentDiceIds[i];
