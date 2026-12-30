@@ -73,6 +73,7 @@ public class DiceTrayUI : MonoBehaviour
         _diceManager.OnDiceCleared += HandleDiceCleared;
         _diceManager.OnDiceFaceChanged += HandleDiceFaceChanged;
         _diceManager.OnDiceAdded += HandleDiceAdded;
+        _diceManager.OnDiceSelectionChanged += HandleDiceSelectionChanged;
     }
 
     private void OnDisable()
@@ -87,6 +88,7 @@ public class DiceTrayUI : MonoBehaviour
         _diceManager.OnDiceCleared -= HandleDiceCleared;
         _diceManager.OnDiceFaceChanged -= HandleDiceFaceChanged;
         _diceManager.OnDiceAdded -= HandleDiceAdded;
+        _diceManager.OnDiceSelectionChanged -= HandleDiceSelectionChanged;
     }
 
     // 외부(BattleController 또는 테스트 스크립트)에서 TryUseSkill 콜백을 연결
@@ -109,7 +111,7 @@ public class DiceTrayUI : MonoBehaviour
         {
             Dice dice = rolledDice[i];
             DiceView view = Instantiate(_diceViewPrefab, _diceContainer);
-            view.Initialize(dice, _rootCanvas, HandleDropOnSlot);
+            view.Initialize(dice, _rootCanvas, HandleDropOnSlot, HandleDiceClicked);
             view.PlayRollAnimation(i * 0.06f);
             _spawnedViews.Add(dice.GetId(), view);
         }
@@ -206,8 +208,35 @@ public class DiceTrayUI : MonoBehaviour
         }
 
         DiceView view = Instantiate(_diceViewPrefab, _diceContainer);
-        view.Initialize(addedDice, _rootCanvas, HandleDropOnSlot);
+        view.Initialize(addedDice, _rootCanvas, HandleDropOnSlot, HandleDiceClicked);
         view.PlayRollAnimation(0f);
         _spawnedViews.Add(diceId, view);
+    }
+
+    // DiceView 클릭 시 DiceManager에 선택 토글 요청
+    private void HandleDiceClicked(int diceId)
+    {
+        if (_diceManager == null)
+        {
+            return;
+        }
+
+        _diceManager.SelectDice(diceId);
+    }
+
+    // 선택된 주사위가 바뀌었을 때 해당 DiceView만 강조 표시
+    private void HandleDiceSelectionChanged(int selectedDiceId)
+    {
+        foreach (KeyValuePair<int, DiceView> pair in _spawnedViews)
+        {
+            DiceView view = pair.Value;
+            if (view == null)
+            {
+                continue;
+            }
+
+            bool isSelected = pair.Key == selectedDiceId;
+            view.SetSelected(isSelected);
+        }
     }
 }

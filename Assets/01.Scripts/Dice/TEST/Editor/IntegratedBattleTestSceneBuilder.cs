@@ -19,6 +19,7 @@ public static class IntegratedBattleTestSceneBuilder
     private const string OfficialDicePrefabPath = "Assets/02.Prefabs/Dice/DiceView.prefab";
     private const string DicePrefabPath = "Assets/01.Scripts/Dice/TEST/DiceView_Test.prefab";
     private const string ItemSlotPrefabPath = "Assets/02.Prefabs/Item/ItemSlotUI.prefab";
+    private const string ItemBarPrefabPath = "Assets/02.Prefabs/Item/ItemBarUI.prefab";
     private const string ItemDatabasePath = "Assets/03.Data/Item/ItemDatabase.asset";
     private const string IntegratedScenePath = "Assets/01.Scripts/Dice/TEST/DiceIntegratedBattleTest.unity";
 
@@ -237,40 +238,96 @@ public static class IntegratedBattleTestSceneBuilder
         runner.Setup(battleController, diceManager, itemManager, enemyController, testSetup, skillSlotViews, specialDicePool, hudText, resultText);
         EditorUtility.SetDirty(runner);
 
-        // 12-2. 중앙 중단: 아이템 바 (ItemBarUI) 및 테스트 아이템 보충 버튼
+        // 12-2. 중앙 중단: 아이템 바 (ItemBarUI — 가로 ScrollRect 적용) 및 테스트 아이템 보충 버튼
         CreateUIText(
             "ItemBarTitleText",
             canvasObj.transform,
-            "아이템 바 (클릭하여 사용)",
+            "아이템 바 (클릭하여 사용 · 좌우 스크롤)",
             24,
             new Vector2(200f, 34f),
-            new Vector2(460f, 36f)
+            new Vector2(540f, 36f)
         );
 
-        GameObject itemBarPanel = CreatePanel(
-            "ItemBarPanel",
-            canvasObj.transform,
-            new Vector2(200f, -40f),
-            new Vector2(760f, 104f),
-            new Color(0.14f, 0.14f, 0.20f, 0.92f)
-        );
+        GameObject itemBarPrefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ItemBarPrefabPath);
+        if (itemBarPrefabAsset != null)
+        {
+            GameObject itemBarInstance = (GameObject)PrefabUtility.InstantiatePrefab(itemBarPrefabAsset, canvasObj.transform);
+            itemBarInstance.name = "ItemBarPanel";
 
-        HorizontalLayoutGroup itemLayoutGroup = itemBarPanel.AddComponent<HorizontalLayoutGroup>();
-        itemLayoutGroup.childAlignment = TextAnchor.MiddleCenter;
-        itemLayoutGroup.spacing = 16f;
-        itemLayoutGroup.childControlWidth = false;
-        itemLayoutGroup.childControlHeight = false;
-        itemLayoutGroup.childForceExpandWidth = false;
-        itemLayoutGroup.childForceExpandHeight = false;
+            RectTransform itemBarRect = itemBarInstance.GetComponent<RectTransform>();
+            if (itemBarRect != null)
+            {
+                itemBarRect.anchoredPosition = new Vector2(200f, -40f);
+            }
 
-        ItemSlotUI itemSlotPrefab = AssetDatabase.LoadAssetAtPath<ItemSlotUI>(ItemSlotPrefabPath);
-        ItemBarUI itemBarUI = itemBarPanel.AddComponent<ItemBarUI>();
-        SerializedObject itemBarSO = new SerializedObject(itemBarUI);
-        itemBarSO.FindProperty("_itemManager").objectReferenceValue = itemManager;
-        itemBarSO.FindProperty("_slotPrefab").objectReferenceValue = itemSlotPrefab;
-        itemBarSO.FindProperty("_slotContainer").objectReferenceValue = itemBarPanel.transform;
-        itemBarSO.ApplyModifiedPropertiesWithoutUndo();
-        EditorUtility.SetDirty(itemBarUI);
+            ItemBarUI itemBarUI = itemBarInstance.GetComponent<ItemBarUI>();
+            if (itemBarUI != null)
+            {
+                SerializedObject itemBarSO = new SerializedObject(itemBarUI);
+                itemBarSO.FindProperty("_itemManager").objectReferenceValue = itemManager;
+                itemBarSO.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(itemBarUI);
+            }
+        }
+        else
+        {
+            GameObject itemBarPanel = CreatePanel(
+                "ItemBarPanel",
+                canvasObj.transform,
+                new Vector2(200f, -40f),
+                new Vector2(760f, 104f),
+                new Color(0.14f, 0.14f, 0.20f, 0.92f)
+            );
+
+            GameObject viewportObj = new GameObject("Viewport");
+            viewportObj.transform.SetParent(itemBarPanel.transform, false);
+            RectTransform viewportRect = viewportObj.AddComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = Vector2.zero;
+            viewportRect.offsetMax = Vector2.zero;
+            viewportRect.pivot = new Vector2(0f, 1f);
+            viewportObj.AddComponent<RectMask2D>();
+
+            GameObject contentObj = new GameObject("Content");
+            contentObj.transform.SetParent(viewportObj.transform, false);
+            RectTransform contentRect = contentObj.AddComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0f, 0f);
+            contentRect.anchorMax = new Vector2(0f, 1f);
+            contentRect.anchoredPosition = Vector2.zero;
+            contentRect.sizeDelta = Vector2.zero;
+            contentRect.pivot = new Vector2(0f, 0.5f);
+
+            HorizontalLayoutGroup itemLayoutGroup = contentObj.AddComponent<HorizontalLayoutGroup>();
+            itemLayoutGroup.padding = new RectOffset(12, 12, 0, 0);
+            itemLayoutGroup.childAlignment = TextAnchor.MiddleLeft;
+            itemLayoutGroup.spacing = 12f;
+            itemLayoutGroup.childControlWidth = false;
+            itemLayoutGroup.childControlHeight = false;
+            itemLayoutGroup.childForceExpandWidth = false;
+            itemLayoutGroup.childForceExpandHeight = false;
+
+            ContentSizeFitter contentFitter = contentObj.AddComponent<ContentSizeFitter>();
+            contentFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            contentFitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+
+            ScrollRect scrollRect = itemBarPanel.AddComponent<ScrollRect>();
+            scrollRect.content = contentRect;
+            scrollRect.viewport = viewportRect;
+            scrollRect.horizontal = true;
+            scrollRect.vertical = false;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 28f;
+
+            ItemSlotUI itemSlotPrefab = AssetDatabase.LoadAssetAtPath<ItemSlotUI>(ItemSlotPrefabPath);
+            ItemBarUI itemBarUI = itemBarPanel.AddComponent<ItemBarUI>();
+            SerializedObject itemBarSO = new SerializedObject(itemBarUI);
+            itemBarSO.FindProperty("_itemManager").objectReferenceValue = itemManager;
+            itemBarSO.FindProperty("_slotPrefab").objectReferenceValue = itemSlotPrefab;
+            itemBarSO.FindProperty("_slotContainer").objectReferenceValue = contentRect;
+            itemBarSO.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(itemBarUI);
+        }
 
         Button grantItemsButton = CreateButton(
             "GrantTestItemsButton",
