@@ -10,6 +10,9 @@ public struct EnemyIntent
 
     public DebuffType debuffType;
 
+    [System.NonSerialized]
+    public float displayMaxValue;
+
     public EnemyIntent(EnemyActionType type, int targetId, float value, int count = 1)
     {
         this.type = type;
@@ -21,5 +24,7 @@ public struct EnemyIntent
         targetType = EnemyTargetType.Front;
 
         debuffType = DebuffType.None;
+
+        displayMaxValue = 0;
     }
 }

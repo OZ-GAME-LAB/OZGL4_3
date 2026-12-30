@@ -9,8 +9,8 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b9e7dcbffd12d1f44ba7ba9bde81c361, type: 3}
-  m_Name: Encounter_Pool_Elite_Test
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyEncounterPoolData
-  encounters:
-  - {fileID: 11400000, guid: 46d32de39f18a274baba13723049d02d, type: 2}
+  m_Script: {fileID: 11500000, guid: 5b7937b8b80af11478c6f8145b0c5c10, type: 3}
+  m_Name: Stats_TavernEnforcer
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyBaseData
+  maxHp: 180
+  damageTakenMultiplier: 1
