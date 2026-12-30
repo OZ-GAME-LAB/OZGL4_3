@@ -28,31 +28,31 @@ MonoBehaviour:
     nodeType: 1
     position: {x: 0, y: 150}
     nextNodeIds: 0200000003000000
-    encounter: {fileID: 11400000, guid: 0b6150e03ba01624984b0c2aec469e7b, type: 2}
+    encounter: {fileID: 11400000, guid: 15d5f2cb53fb41c44a402070c92abd9f, type: 2}
     rewardOverride: {fileID: 0}
   - nodeId: 2
     nodeType: 1
     position: {x: -150, y: 300}
     nextNodeIds: 04000000
-    encounter: {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}
+    encounter: {fileID: 11400000, guid: c032bb951a4a68e41a54eac825330fd4, type: 2}
     rewardOverride: {fileID: 0}
   - nodeId: 3
     nodeType: 1
     position: {x: 150, y: 300}
     nextNodeIds: 04000000
-    encounter: {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}
+    encounter: {fileID: 11400000, guid: 41a1a47ecd29a9d4f8af709cf01f41e5, type: 2}
     rewardOverride: {fileID: 0}
   - nodeId: 4
     nodeType: 1
     position: {x: 0, y: 450}
     nextNodeIds: 05000000
-    encounter: {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}
+    encounter: {fileID: 11400000, guid: 2df1402d19c0ff547b215ea942acb0c8, type: 2}
     rewardOverride: {fileID: 0}
   - nodeId: 5
     nodeType: 6
     position: {x: 0, y: 600}
     nextNodeIds: 
-    encounter: {fileID: 11400000, guid: 3b99db118afb82f429fb7f903bc3a29a, type: 2}
+    encounter: {fileID: 11400000, guid: 46d32de39f18a274baba13723049d02d, type: 2}
     rewardOverride: {fileID: 0}
   battleReward: {fileID: 11400000, guid: 58a4b9f460c74c8ca0072bc728ab20fb, type: 2}
   eliteReward: {fileID: 11400000, guid: 447c8a0d40c846c79ca98e8587c1c075, type: 2}
