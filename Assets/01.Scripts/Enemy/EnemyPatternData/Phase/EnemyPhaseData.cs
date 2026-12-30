@@ -10,4 +10,6 @@ public class EnemyPhaseData
     public bool stunOnTransition;
 
     public EnemyPatternData pattern;
+
+    public bool firstTurnOnlyOnce;
 }

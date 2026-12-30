@@ -138,3 +138,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
 /Assets/IgnoreAsset/
+/Assets/Art/
+/Assets/Art.meta
+/KnightStyleStudy/

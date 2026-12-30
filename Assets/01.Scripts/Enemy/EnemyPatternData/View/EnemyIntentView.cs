@@ -6,57 +6,114 @@ using UnityEngine;
 public class EnemyIntentView : MonoBehaviour
 {
     [SerializeField] private TextMeshPro label;
+    [SerializeField] private Transform uiAnchor;
 
-    private bool hasValue;
-    private EnemyIntent shownIntent;
+    private readonly StringBuilder intentBuilder = new(256);
+    private readonly List<EnemyIntent> shownIntents = new(8);
 
-    private readonly StringBuilder intentBuilder = new(128);
-    private readonly List<EnemyIntent> shownIntents = new(4);
+    private readonly List<BattleUnit> targets = new(4);
+    private readonly List<EnemyIntent> displayIntents = new(8);
+
+    private EnemyIntentPanel panel;
+
+    private bool isManagerSubscribed;
+
+    private void Start()
+    {
+        SubscribeManager();
+    }
+
+    private void SubscribeManager()
+    {
+        if (isManagerSubscribed || UIManager.Instance == null)
+            return;
+
+        UIManager.Instance.CanvasRegistered -= RefreshDisplay;
+        UIManager.Instance.CanvasRegistered += RefreshDisplay;
+        isManagerSubscribed = true;
+    }
+
+    public void RegisterTargets(BattleUnit target)
+    {
+        if (target == null || targets.Contains(target))
+            return;
+
+        targets.Add(target);
+
+        target.DamagePreviewChanged -= HandleDamagePreviewChanged;
+        target.DamagePreviewChanged += HandleDamagePreviewChanged;
+    }
 
     public void Show(List<EnemyIntent> intents)
     {
-        if (label == null)
-            return;
-
         if (intents == null || intents.Count == 0)
         {
             Clear();
             return;
         }
 
+        SubscribeManager();
+
         if (IsSameDisplay(intents))
+            return;
+
+        shownIntents.Clear();
+        shownIntents.AddRange(intents);
+
+        RefreshDisplay();
+    }
+
+    private void RefreshDisplay()
+    {
+        if (shownIntents.Count == 0)
+            return;
+
+        BuildDisplayIntents();
+
+        if (UIManager.Instance != null && uiAnchor != null)
+        {
+            if (panel == null)
+                panel = UIManager.Instance.RentEnemyPanel(uiAnchor);
+
+            if (panel != null && panel.TryShow(displayIntents))
+            {
+                if (label != null)
+                    label.enabled = false;
+
+                return;
+            }
+        }
+
+        ReleasePanel();
+        ShowText();
+    }
+
+    private void ShowText()
+    {
+        if (label == null)
             return;
 
         intentBuilder.Clear();
 
-        for (int i = 0; i < intents.Count; i++)
+        for (int i = 0; i < displayIntents.Count; i++)
         {
             if (i > 0)
                 intentBuilder.AppendLine();
 
-            AppendAction(intents[i]);
+            AppendAction(displayIntents[i]);
         }
 
+        label.enabled = true;
         label.SetText(intentBuilder);
-
-        shownIntents.Clear();
-        shownIntents.AddRange(intents);        
     }
 
+    #region Append Method
     private void AppendAction(EnemyIntent intent)
     {
         switch (intent.type)
         {
             case EnemyActionType.Attack:
-                AppendTarget(intent);
-                intentBuilder.Append("피해 ");
-                intentBuilder.Append(intent.value);
-
-                if (intent.count > 1)
-                {
-                    intentBuilder.Append("x");
-                    intentBuilder.Append(intent.count);
-                }
+                AppendAttack(intent);
                 break;
 
             case EnemyActionType.Defend:
@@ -65,30 +122,47 @@ public class EnemyIntentView : MonoBehaviour
                 break;
 
             case EnemyActionType.Buff:
+                if (intent.targetType == EnemyTargetType.All)
+                    intentBuilder.Append("적 전체 ");
+
                 intentBuilder.Append("공격력 증가 ");
                 intentBuilder.Append(intent.value);
                 break;
 
             case EnemyActionType.Debuff:
-                if (intent.debuffType == DebuffType.Vulnerable)
-                {
-                    intentBuilder.Append("취약 ");
-                    intentBuilder.Append((int)intent.value);
-
-                    if (intent.count > 1)
-                    {
-                        intentBuilder.Append("x");
-                        intentBuilder.Append(intent.count); 
-                    }
-                }
-                else 
-                    intentBuilder.Append("미지원 디버프");
+                AppendDebuff(intent);
                 break;
 
             case EnemyActionType.Stunned:
                 intentBuilder.Append("기절");
                 break;
         }
+    }
+
+    private void AppendAttack(EnemyIntent intent)
+    {
+        AppendTarget(intent);
+        intentBuilder.Append("피해 ");
+
+        bool hasRange = intent.displayMaxValue > intent.value;
+        bool needsParentheses = hasRange && intent.count > 1;
+
+        if (needsParentheses)
+            intentBuilder.Append('(');
+
+        intentBuilder.Append(intent.value);
+
+        if (hasRange)
+        {
+            intentBuilder.Append('~');
+            intentBuilder.Append(intent.displayMaxValue);
+        }
+
+        if (needsParentheses)
+            intentBuilder.Append(')');
+
+        if (intent.count > 1)
+            AppendCount(intent);
     }
 
     private void AppendTarget(EnemyIntent intent)
@@ -111,6 +185,73 @@ public class EnemyIntentView : MonoBehaviour
 
         intentBuilder.Append(intent.targetId);
         intentBuilder.Append(": ");
+    }
+
+    private void AppendDebuff(EnemyIntent intent)
+    {
+        AppendTarget(intent);
+
+        intentBuilder.Append(DebuffText.GetName(intent.debuffType));
+        intentBuilder.Append(' ');
+        intentBuilder.Append(intent.value);
+
+        if (intent.count > 1)
+            AppendCount(intent);
+    }
+
+    private void AppendCount(EnemyIntent intent)
+    {
+        intentBuilder.Append("x");
+        intentBuilder.Append(intent.count);
+    }
+    #endregion    
+
+    private void BuildDisplayIntents()
+    {
+        displayIntents.Clear();
+
+        foreach (EnemyIntent original in shownIntents)
+        {
+            EnemyIntent display = original;
+            display.displayMaxValue = 0f;
+
+            if (original.type == EnemyActionType.Attack)
+                ApplyDamagePreview(ref display);
+
+            displayIntents.Add(display);
+        }
+    }
+
+    private void ApplyDamagePreview(ref EnemyIntent display)
+    {
+        int min = int.MaxValue;
+        int max = 0;
+
+        foreach (BattleUnit target in targets)
+        {
+            if (target.IsDead)
+                continue;
+
+            bool isTarget =
+                display.targetType == EnemyTargetType.All ||
+                target.Id == display.targetId;
+
+            if (!isTarget)
+                continue;
+
+            int damage = target
+                .PreviewDamage((int)display.value, display.count)
+                .DamagePerHit;
+
+            min = Mathf.Min(min, damage);
+            max = Mathf.Max(max, damage);
+        }
+
+        if (min == int.MaxValue)
+            return;
+
+        display.value = min;
+        display.displayMaxValue = max;
     }
 
     private bool IsSameDisplay(List<EnemyIntent> intents)
@@ -138,9 +279,64 @@ public class EnemyIntentView : MonoBehaviour
 
     public void Clear()
     {
-        if (label != null)
-            label.SetText(string.Empty);
+        ReleasePanel();
 
         shownIntents.Clear();
+        displayIntents.Clear();
+
+        if (label != null)
+            label.SetText(string.Empty);
+    }
+    
+    public void ClearTargets()
+    {
+        foreach (BattleUnit target in targets)
+            target.DamagePreviewChanged -= HandleDamagePreviewChanged;
+
+        targets.Clear();
+    }
+
+    private void ReleasePanel()
+    {
+        if (panel == null)
+            return;
+
+        if (UIManager.Instance != null)
+            UIManager.Instance.ReturnEnemyPanel(panel, uiAnchor);
+
+        panel = null;
+    }
+
+    private void HandleDamagePreviewChanged(int targetId)
+    {
+        if (!isActiveAndEnabled)
+            return;
+
+        foreach (EnemyIntent intent in shownIntents)
+        {
+            if (intent.type != EnemyActionType.Attack)
+                continue;
+
+            if (intent.targetType == EnemyTargetType.All || intent.targetId == targetId)
+            {
+                RefreshDisplay();
+                return;
+            }
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (isManagerSubscribed && UIManager.Instance != null)
+            UIManager.Instance.CanvasRegistered -= RefreshDisplay;
+
+        isManagerSubscribed = false;
+
+        Clear();
+    }
+
+    private void OnDestroy()
+    {
+        ClearTargets();
     }
 }

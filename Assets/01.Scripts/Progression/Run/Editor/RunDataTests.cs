@@ -86,21 +86,37 @@ namespace OZGL.Progression.Tests
             Assert.IsTrue(run.TryEnterBattle(1));
             Assert.IsFalse(run.TryEnterBattle(2));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TryClaimReward("Test_Item_01"));
             Assert.IsTrue(run.CanEnterBattle(2));
             Assert.IsTrue(run.CanEnterBattle(3));
             Assert.IsFalse(run.TryEnterBattle(1));
             Assert.IsTrue(run.TryEnterBattle(3));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TryClaimReward("Test_Item_02"));
             Assert.IsFalse(run.TryEnterBattle(2));
             Assert.IsTrue(run.TryEnterBattle(4));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TryClaimReward("Test_Item_03"));
             Assert.IsNull(run.StageResult);
             Assert.IsTrue(run.TryEnterBattle(5));
             run.FinishBattle(global::BattleResult.Victory);
+            Assert.IsTrue(run.TrySkipReward());
             Assert.AreEqual(global::BattleResult.Victory, run.StageResult);
             CollectionAssert.AreEqual(new[] { 0, 1, 3, 4, 5 }, run.ClearedNodeIds);
-            Assert.AreEqual(35, run.Gold);
+            int gold = 35;
+            int experience = 0;
+            foreach (int id in new[] { 1, 3, 4, 5 })
+            {
+                gold += stage.GetReward(id).Gold;
+                experience += stage.GetReward(id).Experience;
+            }
+            Assert.AreEqual(gold, run.Gold);
+            Assert.AreEqual(experience, run.Experience);
+            Assert.IsNull(run.PendingReward);
             Assert.AreEqual(1, run.Items["reroll"]);
+            Assert.AreEqual(1, run.Items["Test_Item_01"]);
+            Assert.AreEqual(1, run.Items["Test_Item_02"]);
+            Assert.AreEqual(1, run.Items["Test_Item_03"]);
         }
 
         [Test]
@@ -113,6 +129,9 @@ namespace OZGL.Progression.Tests
             run.FinishBattle(global::BattleResult.Defeat);
             run.FinishBattle(global::BattleResult.Victory);
             Assert.AreEqual(global::BattleResult.Defeat, run.StageResult);
+            Assert.AreEqual(0, run.Gold);
+            Assert.AreEqual(0, run.Experience);
+            Assert.IsNull(run.PendingReward);
             CollectionAssert.AreEqual(new[] { 0 }, run.ClearedNodeIds);
             Assert.IsFalse(run.TryEnterBattle(2));
         }
@@ -132,6 +151,8 @@ namespace OZGL.Progression.Tests
             Assert.AreEqual(1, next.CurrentStage);
             Assert.AreEqual(30, next.PartyMembers[0].CurrentHp);
             Assert.AreEqual(0, next.Gold);
+            Assert.AreEqual(0, next.Experience);
+            Assert.IsNull(next.PendingReward);
             Assert.IsEmpty(next.Items);
         }
     }
