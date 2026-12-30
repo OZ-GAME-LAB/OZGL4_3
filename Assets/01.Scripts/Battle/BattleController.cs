@@ -274,6 +274,13 @@ public class BattleController : MonoBehaviour
 
         foreach (EnemyController enemy in enemies)
         {
+            enemy.ResetIntentTargets();
+
+            for (int i = 0; i < playerParty.Count; i++)
+            {
+                enemy.RegisterIntentTarget(playerParty[i].Unit);
+            }
+
             enemy.OnIntentRefreshRequested += enemyTurnHandler.HandleIntentRefreshRequested;
             enemy.OnDeathCompleted += UnsubscribeEnemy;
         }
