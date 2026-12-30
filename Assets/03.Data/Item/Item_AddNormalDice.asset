@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a074b9cf252fb4bbcac0fd0445a3f0, type: 3}
+  m_Name: Item_AddNormalDice
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  _itemId: item_add_normal_dice
+  _itemName: "\uC608\uBE44 \uC8FC\uC0AC\uC704"
+  _description: "\uC774\uBC88 \uD134\uC5D0 \uAE30\uBCF8 \uC8FC\uC0AC\uC704(1~6) 1\uAC1C\uB97C \uCD94\uAC00\uD569\uB2C8\uB2E4."
+  _icon: {fileID: 0}
+  _price: 55
+  _effectType: 3
+  _effectValue: 0
+  _bonusDiceData: {fileID: 11400000, guid: 96fd075873533bb4782ba07eeb2e6080, type: 2}
