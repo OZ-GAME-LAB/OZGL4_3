@@ -560,32 +560,6 @@ public class BattleController : MonoBehaviour
         }
     }
 
-    private bool TryAttackFrontEnemy(int damage)
-    {
-        EnemyController enemy = BattleTargetResolver.GetLivingEnemy(enemies, enemyUnits, EnemyTargetType.Front);
-
-        if (enemy == null || damage < 0 || !enemyUnits.TryGetValue(enemy, out BattleUnit target) || target.IsDead)
-        {
-            return false;
-        }
-
-        if (damage == 0)
-        {
-            return true;
-        }
-
-        target.TakeDamage(damage);
-
-        SyncEnemyState(enemy);
-
-        if (!target.IsDead && enemy != null)
-        {
-            enemy.RefreshPhase();
-        }
-
-        return true;
-    }
-
     private void SyncEnemyState(EnemyController enemy)
     {
         if (enemy == null || !enemyUnits.TryGetValue(enemy, out BattleUnit unit))
@@ -739,10 +713,10 @@ public class BattleController : MonoBehaviour
             }
 
             enemy.ClearIntent();
-            enemyMarks.Clear();
         }
 
         enemyIntents.Clear();
+        enemyMarks.Clear();
 
         foreach (var player in playerParty)
         {
