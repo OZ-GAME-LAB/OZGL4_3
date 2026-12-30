@@ -12,7 +12,7 @@ using DG.Tweening;
 
 // 주사위 1개의 눈금 표시와 드래그 앤 드롭을 담당하는 UI 컴포넌트
 [RequireComponent(typeof(CanvasGroup))]
-public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
 {
     // 주사위 눈금 숫자를 표시할 텍스트 (인스펙터에서 연결)
     [SerializeField] private TMP_Text _faceText;
@@ -28,10 +28,15 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
     private Dice _dice;
 
-    
-
     // 슬롯에 드롭됐을 때 (diceId, slotId) -> 스킬 발동 성공 여부(bool)를 호출할 콜백
     private Func<int, int, bool> _onDropOnSlot;
+
+    // 주사위 클릭 시 diceId를 전달할 콜백 (선택 토글용)
+    private Action<int> _onClickDice;
+
+    // 선택 상태 강조용 외곽선 및 상태 플래그
+    private Outline _selectionOutline;
+    private bool _isSelected;
 
 
     // 드래그 실패 또는 빈 공간 드롭 시 돌아갈 원래 위치 정보
@@ -55,6 +60,8 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
 
     private const float DragScale = 1.12f;
+    private const float SelectedScale = 1.08f;
+    private const float SelectScaleDuration = 0.12f;
 
     private void OnDestroy()
     {
@@ -76,17 +83,31 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         {
             _defaultBackgroundColor = _backgroundImage.color;
         }
+
+        // 선택 강조용 Outline 컴포넌트 준비 (프리팹 수정 없이 자동 동작)
+        _selectionOutline = GetComponent<Outline>();
+        if (_selectionOutline == null)
+        {
+            _selectionOutline = gameObject.AddComponent<Outline>();
+        }
+        _selectionOutline.effectColor = new Color(1f, 0.84f, 0.18f, 1f);
+        _selectionOutline.effectDistance = new Vector2(5f, -5f);
+        _selectionOutline.enabled = false;
     }
 
-
-
-
     // 트레이 UI가 프리팹 생성 직후 주사위 데이터와 콜백을 주입
-    public void Initialize(Dice dice, Canvas rootCanvas, Func<int, int, bool> onDropOnSlot)
+    public void Initialize(Dice dice, Canvas rootCanvas, Func<int, int, bool> onDropOnSlot, Action<int> onClickDice = null)
     {
         _dice = dice;
         _rootCanvas = rootCanvas;
         _onDropOnSlot = onDropOnSlot;
+        _onClickDice = onClickDice;
+        _isSelected = false;
+
+        if (_selectionOutline != null)
+        {
+            _selectionOutline.enabled = false;
+        }
 
         RefreshUI();
     }
@@ -136,10 +157,65 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
 
 
+
+
     // 이 UI가 표현 중인 주사위 데이터 반환
     public Dice GetDice()
     {
         return _dice;
+    }
+
+    // 주사위 좌클릭 시 선택 토글 콜백 전달 (드래그·굴림·종료 중에는 무시)
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
+        {
+            return;
+        }
+
+        if (eventData.dragging || _isDragging || _isRolling || _isClosing)
+        {
+            return;
+        }
+
+        if (_dice == null || _dice.IsConsumed() || _onClickDice == null)
+        {
+            return;
+        }
+
+        _onClickDice.Invoke(_dice.GetId());
+    }
+
+    // 선택 상태에 따라 금색 외곽선과 DOTween 크기 강조 적용
+    public void SetSelected(bool isSelected)
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        _isSelected = isSelected;
+
+        if (_selectionOutline != null)
+        {
+            _selectionOutline.enabled = _isSelected;
+        }
+
+        if (!_isDragging && !_isRolling && _rectTransform != null)
+        {
+            _rectTransform.DOKill();
+            _rectTransform.DOScale(GetIdleScale(), SelectScaleDuration).SetEase(Ease.OutQuad);
+        }
+    }
+
+    private Vector3 GetIdleScale()
+    {
+        if (_isSelected)
+        {
+            return Vector3.one * SelectedScale;
+        }
+
+        return Vector3.one;
     }
 
 
@@ -302,7 +378,7 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
             return;
         }
         _rectTransform.DOKill();
-        _rectTransform.localScale = Vector3.one;
+        _rectTransform.localScale = GetIdleScale();
         _rectTransform.localRotation = Quaternion.identity;
 
         if (_originParent != null)
@@ -438,7 +514,7 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
         RefreshUI();
         _rectTransform.DOKill();
-        _rectTransform.localScale = Vector3.one;
+        _rectTransform.localScale = GetIdleScale();
         _rectTransform.DOPunchScale(new Vector3(0.22f, 0.22f, 0f), 0.2f, 6, 0.8f);
     }
 
@@ -452,6 +528,11 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
         _isClosing = true;
         _isDragging = false;
+        _isSelected = false;
+        if (_selectionOutline != null)
+        {
+            _selectionOutline.enabled = false;
+        }
         _canvasGroup.blocksRaycasts = false;
         CancelAndKillAnimations();
 
@@ -485,6 +566,11 @@ public class DiceView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
         _isClosing = true;
         _isDragging = false;
+        _isSelected = false;
+        if (_selectionOutline != null)
+        {
+            _selectionOutline.enabled = false;
+        }
         _canvasGroup.blocksRaycasts = false;
         CancelAndKillAnimations();
 

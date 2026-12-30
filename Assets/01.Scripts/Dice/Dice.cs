@@ -119,11 +119,21 @@ public class Dice
     // 현재 눈금을 delta 만큼 증가 또는 감소(delta < 0)시키고 최종 눈금을 반환
     public int ModifyFace(int delta)
     {
-        int nextFace = _face + delta;
-        if (nextFace < MinFace)
+        return SetFace(_face + delta);
+    }
+
+
+
+    // 현재 눈금을 원하는 값으로 고정하고 눈금을 반환
+    public int SetFace(int targetFace)
+    {
+        int nextFace = targetFace;
+
+        if(nextFace < MinFace)
         {
             nextFace = MinFace;
         }
+
         else if (nextFace > MaxFace)
         {
             nextFace = MaxFace;
@@ -131,5 +141,6 @@ public class Dice
 
         _face = nextFace;
         return _face;
+
     }
 }

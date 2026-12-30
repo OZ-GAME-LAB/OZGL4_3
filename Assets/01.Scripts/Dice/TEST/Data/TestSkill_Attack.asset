@@ -17,3 +17,4 @@ MonoBehaviour:
   effect:
     type: 0
     value: 6
+    doubleIfMarked: 0

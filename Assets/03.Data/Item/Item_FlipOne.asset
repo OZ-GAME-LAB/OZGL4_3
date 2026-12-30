@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a074b9cf252fb4bbcac0fd0445a3f0, type: 3}
+  m_Name: Item_FlipOne
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  _itemId: item_flip_one
+  _itemName: "\uAC70\uC6B8 \uB4A4\uC9D1\uAC1C"
+  _description: "\uC120\uD0DD\uD55C \uC8FC\uC0AC\uC704 1\uAC1C\uC758 \uB208\uAE08\uC744 \uBC18\uB300\uBA74(1<->6, 2<->5, 3<->4)\uC73C\uB85C \uB4A4\uC9D1\uC2B5\uB2C8\uB2E4."
+  _icon: {fileID: 0}
+  _price: 45
+  _effectType: 7
+  _effectValue: 0
+  _bonusDiceData: {fileID: 0}

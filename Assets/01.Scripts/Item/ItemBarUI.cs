@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 // 보유 중인 아이템 목록을 화면에 나열하고 클릭 시 ItemManager로 사용 요청을 전달하는 패널 UI
 public class ItemBarUI : MonoBehaviour
@@ -108,6 +109,13 @@ public class ItemBarUI : MonoBehaviour
             slot.Initialize(itemData, count, HandleSlotClicked);
             _spawnedSlots.Add(slot);
         }
+
+        // ScrollRect Content의 ContentSizeFitter가 같은 프레임에 가로 길이를 즉시 갱신하도록 강제 리빌드
+        RectTransform containerRect = _slotContainer as RectTransform;
+        if (containerRect != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(containerRect);
+        }
     }
 
     // 슬롯 클릭 시 ItemManager에 사용 요청
@@ -129,6 +137,8 @@ public class ItemBarUI : MonoBehaviour
         {
             if (_spawnedSlots[i] != null)
             {
+                // Destroy는 프레임 끝에 처리되므로 즉시 비활성화하여 Layout 계산에서 제외
+                _spawnedSlots[i].gameObject.SetActive(false);
                 Destroy(_spawnedSlots[i].gameObject);
             }
         }
