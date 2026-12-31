@@ -63,6 +63,15 @@ public class BattleController : MonoBehaviour
 
     private void HandlePlayerDamagePreviewChanged(int targetId)
     {
+        for (int i = 0; i < playerParty.Count; i++)
+        {
+            if (playerParty[i].Unit.Id == targetId)
+            {
+                RefreshCharacterStatus(i);
+                break;
+            }
+        }
+
         PlayerDamagePreviewChanged?.Invoke(targetId);
     }
 
@@ -387,6 +396,7 @@ public class BattleController : MonoBehaviour
 
         enemy.OnIntentRefreshRequested -= enemyTurnHandler.HandleIntentRefreshRequested;
         enemy.OnDeathCompleted -= UnsubscribeEnemy;
+        enemy.ResetIntentTargets();
     }
 
     private void UnsubscribeEnemies()
@@ -490,30 +500,27 @@ public class BattleController : MonoBehaviour
                 view.SetPortrait(player.Member.Data.portrait);
             }
 
-            view.SetHp(player.Unit.CurrentHP, player.Unit.MaxHP);
+            RefreshCharacterStatus(i);
         }
     }
 
-    private void RefreshCharacterHp()
+    private void RefreshCharacterStatus(int index)
     {
-        if (characterViews == null)
+        if (characterViews == null || index < 0 || index >= characterViews.Length || index >= playerParty.Count)
         {
             return;
         }
 
-        for (int i = 0; i < playerParty.Count && i < characterViews.Length; i++)
+        CharacterView view = characterViews[index];
+
+        if (view == null)
         {
-            CharacterView view = characterViews[i];
-
-            if (view == null)
-            {
-                continue;
-            }
-
-            BattleUnit unit = playerParty[i].Unit;
-
-            view.SetHp(unit.CurrentHP, unit.MaxHP);
+            return;
         }
+
+        BattleUnit unit = playerParty[index].Unit;
+
+        view.SetHp(unit.CurrentHP, unit.MaxHP);
     }
 
     public bool TryUseSkill(int dieId, int slotId)
@@ -548,10 +555,6 @@ public class BattleController : MonoBehaviour
                 {
                     enemy.RefreshPhase();
                 }
-            }
-            else if (appliedType == SkillEffectType.Heal)
-            {
-                RefreshCharacterHp();
             }
 
             RefreshSkillPanel();
@@ -653,7 +656,6 @@ public class BattleController : MonoBehaviour
             player.Member.CurrentHp = player.Unit.CurrentHP;
         }
 
-        RefreshCharacterHp();
         return CheckBattleEnd();
     }
 
@@ -712,22 +714,18 @@ public class BattleController : MonoBehaviour
         UnsubscribePlayers();
         UnsubscribeEnemies();
 
-        foreach (EnemyController enemy in enemies)
-        {
-            if (enemy == null)
-            {
-                continue;
-            }
-
-            enemy.ClearIntent();
-        }
-
         enemyIntents.Clear();
         enemyMarks.Clear();
 
-        foreach (var player in playerParty)
+        for (int i = 0; i < playerParty.Count; i++)
         {
-            player.Unit.ClearDebuffs();
+            BattleUnit unit = playerParty[i].Unit;
+
+            if (unit.WeakTurns > 0 || unit.VulnerableTurns > 0)
+            {
+                unit.ClearDebuffs();
+                RefreshCharacterStatus(i);
+            }
         }
 
         diceManager.ClearDice();
