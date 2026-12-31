@@ -194,7 +194,7 @@ GameObject:
   - component: {fileID: 2281334496391055275}
   - component: {fileID: 265531398786378272}
   m_Layer: 0
-  m_Name: Boss_TavernEnforcer
+  m_Name: Boss_FallenCaptain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -255,9 +255,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 6331046878861375003}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f0932ad6f84c5f04b9ce1ff631777d57, type: 3}
+  m_Script: {fileID: 11500000, guid: d74aeefb4e74e744cbc8640bfd62570b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Boss_TavernEnforcer
+  m_EditorClassIdentifier: Assembly-CSharp::Boss_FallenCaptain
   data: {fileID: 11400000, guid: 283f6a6aee774bbca85e6494db1c8a06, type: 2}
   patternData: {fileID: 11400000, guid: 2e6e71f2567043fe80ac23b611590b43, type: 2}
   intentView: {fileID: 392949082528626624}

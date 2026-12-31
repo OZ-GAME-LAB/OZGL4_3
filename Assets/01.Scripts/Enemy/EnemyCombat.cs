@@ -21,6 +21,8 @@ public class EnemyCombat
 
     private int remainingFirstTurns;
 
+    public EnemyTurnData CurrentTurn => actionQueue.Count > 0 ? actionQueue.Peek() : null;
+
     public EnemyCombat(EnemyStats stats)
     {
         this.stats = stats;

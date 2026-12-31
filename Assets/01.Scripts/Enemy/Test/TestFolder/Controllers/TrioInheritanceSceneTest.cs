@@ -28,6 +28,9 @@ namespace EnemyTesting
         [SerializeField] private Button trioModeButton;
         [SerializeField] private Button[] defeatButtons;
         [SerializeField] private Button keepGuardButton;
+        [SerializeField] private GameObject chargeControls;
+        [SerializeField] private Button damageChargeButton;
+        [SerializeField] private Button interruptChargeButton;
 
         private static bool requestedTrioMode;
         private bool trioMode;
@@ -45,6 +48,10 @@ namespace EnemyTesting
         private MethodInfo syncAndCheckBattleEnd;
         private FieldInfo enemyUnits;
         private FieldInfo memberId;
+        private FieldInfo shownIntentsField;
+        private Dictionary<EnemyController, BattleUnit> registeredEnemyUnits;
+        private EnemyController chargeBoss;
+        private List<EnemyIntent> chargeIntents;
 
         public bool IsTrioMode => trioMode;
 
@@ -63,6 +70,8 @@ namespace EnemyTesting
 
             trioMode = requestedTrioMode;
             trioControls.SetActive(trioMode);
+            if (chargeControls != null)
+                chargeControls.SetActive(!trioMode);
             singleModeButton.interactable = trioMode;
             trioModeButton.interactable = !trioMode;
 
@@ -133,7 +142,7 @@ namespace EnemyTesting
 
                 members[index] = trio;
                 units[index] = unit;
-                CenterRuntimeVisuals(trio);
+                AdjustRuntimeTextSize(trio);
             }
 
             initialized = battleController.State == BattleState.PlayerTurn;
@@ -141,17 +150,8 @@ namespace EnemyTesting
                 Fail("트리오 전투가 플레이어 턴으로 시작하지 못했습니다.");
         }
 
-        private static void CenterRuntimeVisuals(EnemyController enemy)
+        private static void AdjustRuntimeTextSize(EnemyController enemy)
         {
-            // 프리팹 원본이나 스폰포인트를 바꾸지 않고 인스턴스의 잔여 오프셋만 보정한다.
-            var sprite = enemy.GetComponentInChildren<SpriteRenderer>();
-            if (sprite == null)
-                return;
-
-            Vector3 offset = enemy.transform.InverseTransformPoint(sprite.bounds.center);
-            foreach (Transform child in enemy.transform)
-                child.localPosition -= offset;
-
             // 가로 스폰 간격은 유지하고, 긴 체력·복합 예고가 겹치지 않게 표시만 줄인다.
             foreach (TMP_Text text in enemy.GetComponentsInChildren<TMP_Text>(true))
                 text.fontSize *= 0.78f;
@@ -213,6 +213,83 @@ namespace EnemyTesting
                 members[index] != null && units[index] != null && !units[index].IsDead;
         }
 
+        public void DamageBossCharge() => ApplyChargeTestDamage(false);
+
+        public void InterruptBossCharge() => ApplyChargeTestDamage(true);
+
+        private bool TryGetChargingBoss(
+            out EnemyController enemy, out BattleUnit unit, out int remaining)
+        {
+            enemy = null;
+            unit = null;
+            remaining = 0;
+
+            if (trioMode || reloading || battleController == null ||
+                battleController.State != BattleState.PlayerTurn)
+                return false;
+
+            enemyUnits ??= typeof(BattleController).GetField("enemyUnits", PrivateInstance);
+            if (enemyUnits == null)
+                return false;
+
+            registeredEnemyUnits ??= enemyUnits.GetValue(battleController)
+                as Dictionary<EnemyController, BattleUnit>;
+            if (registeredEnemyUnits == null)
+                return false;
+
+            foreach (var entry in registeredEnemyUnits)
+            {
+                if (entry.Key is not Boss_FallenCaptain || entry.Key == null || entry.Value.IsDead)
+                    continue;
+
+                if (chargeBoss != entry.Key)
+                {
+                    chargeBoss = entry.Key;
+                    var view = chargeBoss.GetComponent<EnemyIntentView>();
+                    shownIntentsField ??= typeof(EnemyIntentView).GetField("shownIntents", PrivateInstance);
+                    chargeIntents = view != null && shownIntentsField != null
+                        ? shownIntentsField.GetValue(view) as List<EnemyIntent> : null;
+                }
+
+                if (chargeIntents == null || chargeIntents.Count != 1)
+                    return false;
+
+                EnemyIntent intent = chargeIntents[0];
+                if (!intent.isChargeAttack || intent.isChargeInterrupted || intent.chargeBreakRemaining <= 0)
+                    return false;
+
+                enemy = entry.Key;
+                unit = entry.Value;
+                remaining = intent.chargeBreakRemaining;
+                return unit.PreviewDamage(1).Multiplier > 0f;
+            }
+
+            return false;
+        }
+
+        private void ApplyChargeTestDamage(bool interrupt)
+        {
+            if (!TryGetChargingBoss(out EnemyController enemy, out BattleUnit unit, out int remaining))
+                return;
+
+            syncAndCheckBattleEnd ??= typeof(BattleController).GetMethod("SyncAndCheckBattleEnd", PrivateInstance);
+            if (syncAndCheckBattleEnd == null)
+                return;
+
+            // 방어도를 포함한 실제 피해로 HP를 줄여 기존 저지 판정을 통과한다.
+            int hpDamage = interrupt ? remaining : 1;
+            float multiplier = unit.PreviewDamage(1).Multiplier;
+            int damage = Mathf.Max(1, Mathf.CeilToInt((unit.Block + hpDamage) / multiplier));
+            unit.TakeDamage(damage);
+            damageArgs[0] = enemy;
+            syncAndCheckBattleEnd.Invoke(battleController, damageArgs);
+
+            if (enemy != null && !unit.IsDead)
+                enemy.RefreshPhase();
+
+            RefreshDisplay();
+        }
+
         private async UniTaskVoid RefreshDisplayLoop()
         {
             while (this != null && !destroyCancellationToken.IsCancellationRequested)
@@ -227,6 +304,12 @@ namespace EnemyTesting
 
         private void RefreshDisplay()
         {
+            bool canTestCharge = TryGetChargingBoss(out _, out _, out _);
+            if (damageChargeButton != null)
+                damageChargeButton.interactable = canTestCharge;
+            if (interruptChargeButton != null)
+                interruptChargeButton.interactable = canTestCharge;
+
             for (int i = 0; i < defeatButtons.Length; i++)
                 defeatButtons[i].interactable = CanDefeat(i);
             keepGuardButton.interactable = CanDefeat((int)TrioId.Guard) &&

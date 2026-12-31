@@ -142,7 +142,14 @@ public class EnemyIntentView : MonoBehaviour
     private void AppendAttack(EnemyIntent intent)
     {
         AppendTarget(intent);
-        intentBuilder.Append("피해 ");
+
+        if (intent.isChargeAttack && intent.isChargeInterrupted)
+        {
+            intentBuilder.Append("차지 중단");
+            return;
+        }
+
+        intentBuilder.Append(intent.isChargeAttack ? "차지 피해 " : "피해 ");
 
         bool hasRange = intent.displayMaxValue > intent.value;
         bool needsParentheses = hasRange && intent.count > 1;
@@ -163,6 +170,12 @@ public class EnemyIntentView : MonoBehaviour
 
         if (intent.count > 1)
             AppendCount(intent);
+
+        if (intent.isChargeAttack)
+        {
+            intentBuilder.Append(" · 저지 ");
+            intentBuilder.Append(intent.chargeBreakRemaining);
+        }
     }
 
     private void AppendTarget(EnemyIntent intent)
@@ -215,7 +228,12 @@ public class EnemyIntentView : MonoBehaviour
             EnemyIntent display = original;
             display.displayMaxValue = 0f;
 
-            if (original.type == EnemyActionType.Attack)
+            if (original.isChargeAttack && original.isChargeInterrupted)
+            {
+                display.value = 0f;
+                display.displayMaxValue = 0f;
+            }
+            else if (original.type == EnemyActionType.Attack)
                 ApplyDamagePreview(ref display);
 
             displayIntents.Add(display);
@@ -270,7 +288,9 @@ public class EnemyIntentView : MonoBehaviour
 
             bool sameDebuff = previous.debuffType == current.debuffType;
 
-            if (!sameAction || !sameValue || !sameDebuff)
+            bool sameCharge = previous.isChargeAttack == current.isChargeAttack && previous.isChargeInterrupted == current.isChargeInterrupted && previous.chargeBreakRemaining == current.chargeBreakRemaining;
+
+            if (!sameAction || !sameValue || !sameDebuff || !sameCharge)
                 return false;
         }
 

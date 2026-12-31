@@ -24,6 +24,12 @@ public class EnemyActionSlotView : MonoBehaviour
 
     private void ShowValue(EnemyIntent intent)
     {
+        if (intent.isChargeAttack)
+        {
+            ShowChargeValue(intent);
+            return;
+        }
+
         bool isAttack = intent.type == EnemyActionType.Attack;
         bool hasRange = isAttack && intent.displayMaxValue > intent.value;
         bool hasMultipleHits = isAttack && intent.count > 1;
@@ -34,6 +40,28 @@ public class EnemyActionSlotView : MonoBehaviour
             valueText.SetText("{0}x{1}", intent.value, intent.count);
         else
             valueText.SetText("{0}", intent.value);
+    }
+
+    private void ShowChargeValue(EnemyIntent intent)
+    {
+        if (intent.isChargeInterrupted)
+        {
+            valueText.SetText("중단");
+            return;
+        }
+
+        bool hasRange = intent.displayMaxValue > intent.value;
+        bool hasMultipleHits = intent.count > 1;
+
+        if (hasRange)
+        {
+            valueText.SetText(hasMultipleHits ? "({0}~{1})x{2}\n저지 {3}" : "{0}~{1}\n저지 {3}",
+                intent.value, intent.displayMaxValue, intent.count, intent.chargeBreakRemaining);
+        }
+        else if (hasMultipleHits)
+            valueText.SetText("{0}x{1}\n저지 {2}", intent.value, intent.count, intent.chargeBreakRemaining);
+        else
+            valueText.SetText("{0}\n저지 {1}", intent.value, intent.chargeBreakRemaining);
     }
 
     public void Clear()
