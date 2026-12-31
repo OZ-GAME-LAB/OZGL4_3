@@ -21,6 +21,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 0
       targetId: -1
@@ -36,6 +37,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 1
+    chargeBreakDamage: 0
   - turnActions:
     - type: 0
       targetId: -1
@@ -44,6 +46,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 1
       targetId: -1
@@ -52,6 +55,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 0
       targetId: -1
@@ -60,6 +64,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 1
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 3
       targetId: -1
@@ -68,6 +73,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 2
+    chargeBreakDamage: 0
   - turnActions:
     - type: 1
       targetId: -1
@@ -76,6 +82,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 0
       targetId: -1
@@ -84,6 +91,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 1
       targetId: -1
@@ -92,6 +100,7 @@ MonoBehaviour:
       actionId: 0
       targetType: 0
       debuffType: 0
+    chargeBreakDamage: 0
   - turnActions:
     - type: 0
       targetId: -1
@@ -100,3 +109,4 @@ MonoBehaviour:
       actionId: 0
       targetType: 2
       debuffType: 0
+    chargeBreakDamage: 0

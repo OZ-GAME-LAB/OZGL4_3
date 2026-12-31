@@ -142,7 +142,7 @@ public class EnemyController : MonoBehaviour
     /// 행동 종료 후 호출(패턴 변경)
     /// </summary>
     /// <returns></returns>
-    public bool CompleteAction(int actionId)
+    public virtual bool CompleteAction(int actionId)
     {
         return combat != null && combat.CompleteAction(actionId);
     }

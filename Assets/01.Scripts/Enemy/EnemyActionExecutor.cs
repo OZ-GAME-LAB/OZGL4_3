@@ -12,6 +12,8 @@ public static class EnemyActionExecutor
             { EnemyActionType.Debuff, new DebuffPattern() }
         };
 
+    private static readonly ChargeAttackPattern chargeAttackPattern = new();
+
     public static UniTask<bool> Execute(EnemyIntent intent, BattleUnit source, BattleUnit target, CancellationToken ctk)
     {
         if (source == null || source.IsDead)
@@ -27,6 +29,9 @@ public static class EnemyActionExecutor
 
         if (intent.type == EnemyActionType.Stunned)
             return UniTask.FromResult(true);
+
+        if (intent.type == EnemyActionType.Attack && intent.isChargeAttack)
+            return chargeAttackPattern.Execute(intent, source, target, ctk);
 
         if (!patterns.TryGetValue(intent.type, out EnemyActionPattern pattern))
             return UniTask.FromResult(false);
