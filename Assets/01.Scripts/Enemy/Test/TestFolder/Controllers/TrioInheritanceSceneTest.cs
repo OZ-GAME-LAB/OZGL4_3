@@ -38,12 +38,11 @@ namespace EnemyTesting
         private readonly BattleUnit[] units = new BattleUnit[3];
         private readonly object[] createPlayerArgs = new object[2];
         private readonly object[] initializeArgs = new object[2];
-        private readonly object[] damageArgs = new object[2];
+        private readonly object[] damageArgs = new object[1];
         private readonly StringBuilder statusBuilder = new(256);
         private MethodInfo createPlayers;
         private MethodInfo initializeBattle;
-        private MethodInfo applyDamage;
-        private MethodInfo checkBattleEnd;
+        private MethodInfo syncAndCheckBattleEnd;
         private FieldInfo enemyUnits;
         private FieldInfo memberId;
 
@@ -89,13 +88,12 @@ namespace EnemyTesting
         {
             createPlayers = typeof(BattleController).GetMethod("TryCreatePlayers", PrivateInstance);
             initializeBattle = typeof(BattleController).GetMethod("InitializeBattle", PrivateInstance);
-            applyDamage = typeof(BattleController).GetMethod("ApplyDamageToEnemy", PrivateInstance);
-            checkBattleEnd = typeof(BattleController).GetMethod("CheckBattleEnd", PrivateInstance);
+            syncAndCheckBattleEnd = typeof(BattleController).GetMethod("SyncAndCheckBattleEnd", PrivateInstance);
             enemyUnits = typeof(BattleController).GetField("enemyUnits", PrivateInstance);
             memberId = typeof(Elite_Trio).GetField("memberId", PrivateInstance);
 
-            if (createPlayers == null || initializeBattle == null || applyDamage == null ||
-                checkBattleEnd == null || enemyUnits == null || memberId == null ||
+            if (createPlayers == null || initializeBattle == null || syncAndCheckBattleEnd == null ||
+                enemyUnits == null || memberId == null ||
                 spawner == null || encounter == null || playerSetup == null)
             {
                 Fail("트리오 테스트의 참조와 기존 전투 함수를 확인하세요.");
@@ -201,11 +199,10 @@ namespace EnemyTesting
 
             int damage = Mathf.CeilToInt((unit.CurrentHP + unit.Block) / multiplier);
             damageArgs[0] = members[index];
-            damageArgs[1] = damage;
 
             // 실제 피해 적용·상태 동기화·사망 이벤트를 통과한다.
-            if ((bool)applyDamage.Invoke(battleController, damageArgs))
-                checkBattleEnd.Invoke(battleController, null);
+            unit.TakeDamage(damage);
+            syncAndCheckBattleEnd.Invoke(battleController, damageArgs);
 
             RefreshDisplay();
         }

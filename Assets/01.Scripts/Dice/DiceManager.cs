@@ -7,6 +7,9 @@ public class DiceManager : MonoBehaviour
 
     private Dictionary<int, Dice> _activeDice = new Dictionary<int, Dice>();
     private int _nextDiceId = 1;
+
+    // 현재 선택중인 주사위 ID
+    private int _selectedDiceId = -1;
     public event Action<IReadOnlyList<Dice>> OnDiceRolled;
 
     public event Action OnDiceCleared;
@@ -18,6 +21,9 @@ public class DiceManager : MonoBehaviour
     // 두번째 int : 어떤 숫자로 바꿀것인지
 
     public event Action<Dice> OnDiceAdded;
+
+    // 선택된 주사위가 바뀌었을때 UI에 알림(-1일 경우 선택 해제)
+    public event Action<int> OnDiceSelectionChanged;
 
     public IReadOnlyList<Dice> RollDice(int count)
     {
@@ -102,7 +108,7 @@ public class DiceManager : MonoBehaviour
 
         // 보관 중인 모든 주사위 제거
         _activeDice.Clear();
-
+        ClearSelection();
 
         if (OnDiceCleared != null)
         {
@@ -146,7 +152,12 @@ public class DiceManager : MonoBehaviour
         // 소모 상태로 표시하고 활성 목록에서 제거
         targetDice.MarkConsumed();
         _activeDice.Remove(diceId);
-        
+
+        if (_selectedDiceId == diceId)
+        {
+            ClearSelection();
+        }
+
         if (OnDiceConsumed != null)
         {
             OnDiceConsumed.Invoke(diceId);
@@ -230,5 +241,76 @@ public class DiceManager : MonoBehaviour
         }
 
         return newDice;
+    }
+
+    // 현재 선택된 주사위 ID 반환 (-1이면 선택 없음)
+    public int GetSelectedDiceId()
+    {
+        return _selectedDiceId;
+    }
+
+    // 주사위 선택 (이미 선택된 주사위를 다시 클릭하면 토글 해제)
+    public void SelectDice(int diceId)
+    {
+        if (_selectedDiceId == diceId)
+        {
+            ClearSelection();
+            return;
+        }
+
+        Dice targetDice;
+        if (!TryGetDice(diceId, out targetDice))
+        {
+            return;
+        }
+
+        _selectedDiceId = diceId;
+
+        if (OnDiceSelectionChanged != null)
+        {
+            OnDiceSelectionChanged.Invoke(_selectedDiceId);
+        }
+    }
+
+    // 현재 주사위 선택 해제
+    public void ClearSelection()
+    {
+        if (_selectedDiceId == -1)
+        {
+            return;
+        }
+
+        _selectedDiceId = -1;
+
+        if (OnDiceSelectionChanged != null)
+        {
+            OnDiceSelectionChanged.Invoke(-1);
+        }
+    }
+
+    // 특정 주사위의 눈금을 원하는 값(targetFace)으로 즉시 고정
+    public bool SetDiceFace(int diceId, int targetFace)
+    {
+        Dice targetDice;
+        if (!TryGetDice(diceId, out targetDice))
+        {
+            return false;
+        }
+
+        int prevFace = targetDice.GetFace();
+        int newFace = targetDice.SetFace(targetFace);
+
+        // 이미 같은 눈금이면 실패 반환 (눈금 고정 아이템 헛소모 방지)
+        if (newFace == prevFace)
+        {
+            return false;
+        }
+
+        if (OnDiceFaceChanged != null)
+        {
+            OnDiceFaceChanged.Invoke(diceId, newFace);
+        }
+
+        return true;
     }
 }

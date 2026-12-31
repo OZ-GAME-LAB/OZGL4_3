@@ -28,6 +28,23 @@ namespace EnemyTesting.EditorTools
             var selectedEnemy = serializedObject.FindProperty("enemyController")
                 .objectReferenceValue as EnemyController;
 
+            if (selectedEnemy != null && selectedEnemy.transform.parent != null)
+            {
+                if (EditorGUILayout.DropdownButton(
+                    new GUIContent("테스트할 적 · " + selectedEnemy.name), FocusType.Keyboard))
+                {
+                    var menu = new GenericMenu();
+                    foreach (Transform child in selectedEnemy.transform.parent)
+                    {
+                        var enemy = child.GetComponent<EnemyController>();
+                        if (enemy != null)
+                            menu.AddItem(new GUIContent(enemy.name), enemy == selectedEnemy,
+                                () => SelectEnemy(controller, enemy));
+                    }
+                    menu.ShowAsContext();
+                }
+            }
+
             if (previousEnemy != selectedEnemy &&
                 !EnemyTestSetupSync.TrySynchronize(controller, previousEnemy))
             {
@@ -36,9 +53,24 @@ namespace EnemyTesting.EditorTools
             }
 
             EditorGUILayout.HelpBox(
-                "플레이 중지 상태에서 Enemy Controller에 씬의 적을 지정하세요. " +
+                "플레이 중지 상태에서 테스트할 적 목록 또는 Enemy Controller로 적을 선택하세요. " +
                 "활성 적과 테스트 BattleSetup을 자동으로 맞춥니다.",
                 MessageType.Info);
+        }
+
+        private static void SelectEnemy(BattleController controller, EnemyController enemy)
+        {
+            var fields = new SerializedObject(controller);
+            var property = fields.FindProperty("enemyController");
+            var previous = property.objectReferenceValue as EnemyController;
+            property.objectReferenceValue = enemy;
+            fields.ApplyModifiedProperties();
+
+            if (!EnemyTestSetupSync.TrySynchronize(controller, previous))
+            {
+                property.objectReferenceValue = previous;
+                fields.ApplyModifiedProperties();
+            }
         }
     }
 
@@ -144,7 +176,7 @@ namespace EnemyTesting.EditorTools
 
             Transform parent = enemy.transform.parent;
 
-            if (parent != null && parent.name == "Enemies - Activate One")
+            if (parent != null)
             {
                 foreach (Transform sibling in parent)
                 {

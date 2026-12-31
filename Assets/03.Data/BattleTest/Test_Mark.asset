@@ -9,8 +9,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b9e7dcbffd12d1f44ba7ba9bde81c361, type: 3}
-  m_Name: Encounter_Pool_Elite_Test
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyEncounterPoolData
-  encounters:
-  - {fileID: 11400000, guid: 46d32de39f18a274baba13723049d02d, type: 2}
+  m_Script: {fileID: 11500000, guid: 436a5b0062029d148adf49ddd84f8231, type: 3}
+  m_Name: Test_Mark
+  m_EditorClassIdentifier: Assembly-CSharp::SkillData
+  skillName: Mark(2)
+  requiredFace: 0
+  effect:
+    type: 4
+    value: 2
+    doubleIfMarked: 0

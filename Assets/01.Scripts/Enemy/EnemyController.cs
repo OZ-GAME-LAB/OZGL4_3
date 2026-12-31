@@ -222,6 +222,17 @@ public class EnemyController : MonoBehaviour
         return combat != null ? combat.GetTargetType() : EnemyTargetType.Front;
     }
 
+    public void RegisterIntentTarget(BattleUnit target)
+    {
+        intentView?.RegisterTargets(target);
+    }
+
+    public void ResetIntentTargets()
+    {
+        intentView?.Clear();
+        intentView?.ClearTargets();
+    }
+
     protected virtual void OnDestroy()
     {
         if (stats != null && boundHealthView != null)

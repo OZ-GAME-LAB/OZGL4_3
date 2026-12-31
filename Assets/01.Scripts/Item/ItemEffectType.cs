@@ -9,8 +9,16 @@ public enum ItemEffectType
     RerollAll,
     // 현재 남아있는 주사위를 모두 다시 굴림
 
-    AddDice
+    AddDice,
     // 턴 중 주사위 한개 추가
     
+    ModifySelectedFace,
+
+    RerollSelected,
+
+    SetSelectedFace,
+
+    FlipSelectedFace,
+
     // 아이템 효과는 지속적으로 추가 할 예정
 }
