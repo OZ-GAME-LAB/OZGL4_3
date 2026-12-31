@@ -8,6 +8,7 @@ namespace OZGL.Progression
 {
     public sealed class StageSelectPanel : MonoBehaviour
     {
+        [SerializeField] private RectTransform layout;
         [SerializeField] private StageData[] availableStages;
         [SerializeField] private StageButton buttonPrefab;
         [SerializeField] private RectTransform content;
@@ -15,14 +16,31 @@ namespace OZGL.Progression
         [SerializeField] private TMP_Text description;
         [SerializeField] private Image stageImage;
         [SerializeField] private RouteView preview;
+        [SerializeField] private Button previewButton;
+        [SerializeField] private TMP_Text previewLabel;
         [SerializeField] private Button departButton;
         [SerializeField] private Button backButton;
 
         private readonly List<StageButton> buttons = new();
+        private StageData previewStage;
+
         public StageData SelectedStage { get; private set; }
+
+        private void OnRectTransformDimensionsChange() => FitLayout();
+
+        private void FitLayout()
+        {
+            if (layout == null)
+                return;
+
+            var area = ((RectTransform)transform).rect.size;
+            var design = layout.sizeDelta;
+            layout.localScale = Vector3.one * Mathf.Min(area.x / design.x, area.y / design.y);
+        }
 
         internal void Initialize(Action<StageData> startRun, Action back)
         {
+            previewButton.onClick.AddListener(() => ShowPreview(!preview.gameObject.activeSelf));
             backButton.onClick.AddListener(() => back());
             departButton.onClick.AddListener(() =>
             {
@@ -33,6 +51,7 @@ namespace OZGL.Progression
 
         internal void Show()
         {
+            FitLayout();
             if (buttons.Count == 0)
             {
                 var ids = new HashSet<int>();
@@ -66,10 +85,21 @@ namespace OZGL.Progression
             stageName.text = stage != null ? stage.StageName : "스테이지 없음";
             description.text = error ?? stage.Description;
             stageImage.sprite = stage != null ? stage.StageImage : null;
+            previewButton.gameObject.SetActive(error == null && stageImage.sprite != null);
+            ShowPreview(error == null && stageImage.sprite == null);
+        }
+
+        private void ShowPreview(bool showRoute)
+        {
             stageImage.gameObject.SetActive(stageImage.sprite != null);
-            preview.gameObject.SetActive(error == null && stageImage.sprite == null);
-            if (preview.gameObject.activeSelf)
-                preview.DrawPreview(stage);
+            stageImage.color = showRoute ? new Color32(76, 66, 66, 255) : Color.white;
+            preview.gameObject.SetActive(showRoute);
+            previewLabel.text = showRoute ? "풍경 보기" : "경로 보기";
+            if (showRoute && previewStage != SelectedStage)
+            {
+                preview.DrawPreview(SelectedStage);
+                previewStage = SelectedStage;
+            }
         }
     }
 }

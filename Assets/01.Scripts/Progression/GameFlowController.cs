@@ -20,7 +20,9 @@ namespace OZGL.Progression
         [SerializeField] private Button backButton;
         [SerializeField] private TMP_Text partyMemberLabel;
         [SerializeField] private BattleSetup battleSetup;
-        [SerializeField, Min(1)] private int maxPartySize = 2;
+        [SerializeField, Min(1)] private int maxPartySize = 3;
+        [SerializeField] private RectTransform formation;
+        [SerializeField] private PartyFormationSlot formationSlotPrefab;
         [SerializeField] private CharacterData[] availableCharacters = System.Array.Empty<CharacterData>();
         [SerializeField] private RectTransform characterList;
         [SerializeField] private PartyCharacterButton characterButtonPrefab;
@@ -32,6 +34,7 @@ namespace OZGL.Progression
         private static bool returningFromBattle;
         private readonly List<PartyCharacterButton> characterButtons = new();
         private readonly List<PartyCharacterButton> selectedParty = new();
+        private readonly List<PartyFormationSlot> formationSlots = new();
         private bool isLoadingBattle;
 
         private string BattleConfigurationError => battleSetup == null
@@ -57,6 +60,13 @@ namespace OZGL.Progression
         {
             if (BattleConfigurationError is string error)
                 Debug.LogError(error, this);
+
+            for (int i = 0; i < maxPartySize; i++)
+            {
+                var slot = Instantiate(formationSlotPrefab, formation);
+                slot.Initialize(i + 1, TogglePartyMember);
+                formationSlots.Add(slot);
+            }
 
             BuildCharacterButtons();
             stageSelectPanel.Initialize(StartRun, ShowPartySetup);
@@ -251,6 +261,9 @@ namespace OZGL.Progression
         {
             partyMemberLabel.text = $"편성 인원   {selectedParty.Count} / {maxPartySize}명";
             departButton.interactable = CanDepart;
+
+            for (int i = 0; i < formationSlots.Count; i++)
+                formationSlots[i].Show(i < selectedParty.Count ? selectedParty[i] : null);
 
             foreach (var button in characterButtons)
                 button.ShowSelection(selectedParty.IndexOf(button), selectedParty.Count < maxPartySize);
